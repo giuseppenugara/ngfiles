@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ngfiles: tessera a tinta unita col blu notte dell'app, legatura ng NgLab e una finestra a due pannelli semplificata -->
+  <rect width="512" height="512" rx="112" fill="#0F1428"/>
+  <!-- legatura ng NgLab -->
+  <g transform="translate(40 60) scale(1.18)">
+    <path d="M41 171 V88 A59 59 0 0 1 159 88 V171 A59 59 0 0 1 66.2 219.3" fill="none" stroke="#F8F5F0" stroke-width="23"/>
+    <circle cx="122" cy="124" r="37" fill="none" stroke="#F8F5F0" stroke-width="23"/>
+    <circle cx="48.9" cy="200.5" r="12" fill="#F0A050"/>
+  </g>
+  <!-- finestra a due pannelli: cornice, divisorio, una riga arancio per il cursore e due righe per pannello -->
+  <g transform="translate(296 300)">
+    <rect x="5" y="5" width="140" height="110" rx="14" fill="none" stroke="#F8F5F0" stroke-width="10"/>
+    <path d="M75 5 V115" stroke="#F8F5F0" stroke-width="10"/>
+    <rect x="20" y="26" width="40" height="15" rx="5" fill="#F0A050"/>
+    <rect x="20" y="56" width="40" height="11" rx="5.5" fill="#9FB0EA"/>
+    <rect x="20" y="81" width="28" height="11" rx="5.5" fill="#9FB0EA"/>
+    <rect x="90" y="28" width="40" height="11" rx="5.5" fill="#9FB0EA"/>
+    <rect x="90" y="56" width="30" height="11" rx="5.5" fill="#9FB0EA"/>
+    <rect x="90" y="81" width="40" height="11" rx="5.5" fill="#9FB0EA"/>
+  </g>
+</svg>

@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ngfiles</title>
+<link rel="icon" type="image/svg+xml" href="icona.svg">
+<link rel="stylesheet" href="font-dm.css">
+<style>
+/* ---- Ngfiles: palette «Passatore Notte» (StileNg) ----
+   tre blu per la struttura, testo chiaro, periwinkle per selezionare, un solo arancio per dire «guarda qui».
+   Sopra i colori pieni il testo è blu notte (on-fill), mai bianco. */
+:root {
+  --bg: #0F1428; --panel: #182041; --line: #2A3460;
+  --panel-2: #1F2850; --line-strong: #3C4776;
+  --text: #E7EAF4; --muted: #9BA4C2; --title: #E7EAF4; --on-fill: #0F1428;
+  --primary: #9FB0EA; --accent: #F0A14E; --accent-text: #0F1428; --accent-soft: #3A2A1C;
+  --ok: #5BC08F; --warn: #E39A52; --danger: #E07A7A; --focus: #F0A14E;
+  --brand-line: #9FB0EA; --hi: #9FB0EA; --hi-bg: #232D5A;
+  --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.5;
+  -webkit-user-select: none; user-select: none; cursor: default; }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.hidden { display: none !important; }
+
+/* ---- pulsanti ---- */
+.btn { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line-strong); background: var(--panel-2);
+  padding: .45rem .8rem; border-radius: 6px; cursor: pointer; font-family: var(--mono); font-size: .8rem; white-space: nowrap; }
+.btn:hover { border-color: var(--text); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.btn.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+.btn.small { padding: .2rem .5rem; font-size: .75rem; }
+.btn.icon { padding: .2rem .45rem; }
+.btn[aria-pressed="true"] { background: var(--hi-bg); border-color: var(--hi); color: var(--hi); }
+.btn kbd { font-family: var(--mono); font-size: .68rem; color: var(--muted); }
+.btn.primary kbd { color: var(--accent-text); opacity: .75; }
+
+/* ---- struttura ---- */
+#app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.intest, .riga { --cd: 6.9rem; --colonne: minmax(4.5rem, 1fr) 3.2rem 4.8rem; }
+#app.con-creato :is(.intest, .riga), #app.con-modificato :is(.intest, .riga) { --colonne: minmax(4.5rem, 1fr) 3.2rem 4.8rem var(--cd); }
+#app.con-creato.con-modificato :is(.intest, .riga) { --colonne: minmax(4.5rem, 1fr) 3.2rem 4.8rem var(--cd) var(--cd); }
+.pane { container-type: inline-size; }
+@container (max-width: 600px) { .intest, .riga { --cd: 4.2rem; } .riga .ora { display: none; } }
+#app:not(.con-creato) .c-c, #app:not(.con-modificato) .c-m { display: none; }
+
+header.top { display: flex; align-items: center; gap: .8rem; padding: .55rem 1rem; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+.logo { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; }
+.logo svg { width: 28px; height: 28px; display: block; }
+.top-title { font-weight: 500; }
+.top-sub { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+.top-spacer { flex: 1; }
+.chip { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; padding: .1rem .45rem; display: inline-flex; gap: .4rem; align-items: center; }
+.chip button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0; font-size: .8rem; line-height: 1; }
+.toggles { display: flex; gap: .35rem; flex-wrap: wrap; }
+
+main.pannelli { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; padding: .6rem; min-height: 0; }
+.pane { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; min-width: 0;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.pane.attivo { border-color: var(--primary); box-shadow: 0 0 0 1px rgba(159, 176, 234, .35); }
+
+.pathbar { display: flex; gap: .4rem; align-items: center; padding: .45rem .5rem; border-bottom: 1px solid var(--line); min-width: 0; }
+.pathbar select { flex: 0 0 auto; max-width: 9.5rem; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 6px;
+  padding: .2rem .4rem; font-family: var(--mono); font-size: .75rem; cursor: pointer; }
+.briciole { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; font-family: var(--mono); font-size: .78rem;
+  white-space: nowrap; direction: rtl; justify-content: flex-start; }
+.briciole > span { direction: ltr; display: inline-flex; align-items: center; }
+.briciole button { border: 0; background: none; padding: .1rem .25rem; border-radius: 4px; cursor: pointer; color: var(--muted); }
+.briciole button:hover { color: var(--text); background: rgba(159, 176, 234, .08); }
+.briciole button:last-child { color: var(--text); }
+.briciole .sep { color: var(--line-strong); padding: 0 .05rem; }
+
+.intest, .riga { display: grid; grid-template-columns: var(--colonne); align-items: center; column-gap: .5rem; padding: 0 .6rem; }
+.intest { border-bottom: 1px solid var(--line-strong); background: var(--panel); }
+.intest button { border: 0; background: none; text-align: left; padding: .4rem 0; cursor: pointer; font-family: var(--mono); font-size: .68rem;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; }
+.intest button:hover { color: var(--text); }
+.intest button.ord { color: var(--primary); }
+.intest button.num, .riga .num { text-align: right; }
+
+.lista { overflow: auto; overflow-x: hidden; min-height: 0; outline: none; padding: .2rem 0 .6rem; }
+.riga { height: 1.75rem; border-left: 2px solid transparent; font-size: .88rem; }
+.riga:hover { background: rgba(159, 176, 234, .05); }
+.riga > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-n { display: flex !important; align-items: center; gap: .45rem; min-width: 0; }
+.c-n .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-n svg { width: 15px; height: 15px; flex: 0 0 15px; }
+.c-e { font-family: var(--mono); font-size: .76rem; color: var(--muted); }
+.c-s, .c-c, .c-m { font-family: var(--mono); font-size: .74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.c-c, .c-m { text-align: right; }
+.riga.dir .nome { font-weight: 500; }
+.riga.su .nome { color: var(--muted); font-family: var(--mono); }
+.riga.nascosto { opacity: .6; }
+.riga.cur { background: rgba(159, 176, 234, .09); border-left-color: var(--line-strong); }
+.pane.attivo .riga.cur { background: rgba(159, 176, 234, .2); border-left-color: var(--primary); }
+.riga.sel .nome, .riga.sel .c-e, .riga.sel .c-s { color: var(--accent); }
+.riga.sel .c-n::before { content: "●"; color: var(--accent); font-size: .55rem; margin-right: -.2rem; }
+.riga.taglio { opacity: .42; font-style: italic; }
+.riga.bersaglio { background: rgba(240, 161, 78, .16) !important; box-shadow: inset 0 0 0 1px var(--accent); }
+.lista.bersaglio { box-shadow: inset 0 0 0 2px var(--accent); }
+.vuoto { padding: 1rem; color: var(--muted); font-size: .88rem; }
+
+.pane-stato { border-top: 1px solid var(--line); padding: .3rem .7rem; font-family: var(--mono); font-size: .7rem; color: var(--muted);
+  display: flex; gap: .8rem; justify-content: space-between; white-space: nowrap; overflow: hidden; }
+.pane-stato .sel { color: var(--accent); }
+
+footer.tasti { display: flex; gap: .35rem; padding: .45rem .6rem; border-top: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; align-items: center; }
+footer.tasti .grow { flex: 1; }
+@media (max-width: 1100px) { #statusLeft { visibility: hidden; } }
+@media (max-width: 960px) { footer.tasti kbd { display: none; } footer.tasti .grow { min-width: 0; } }
+#statusLeft { font-family: var(--mono); font-size: .72rem; color: var(--muted); padding: 0 .4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+
+/* ---- finestre e avvisi ---- */
+dialog { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); color: var(--text); padding: 1.3rem 1.4rem;
+  max-width: min(560px, calc(100vw - 32px)); width: 100%; -webkit-user-select: text; user-select: text; }
+dialog::backdrop { background: rgba(0,0,0,.65); }
+dialog h3 { margin: 0 0 .6rem; font-weight: 500; }
+dialog p { margin: .4rem 0; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.2rem; flex-wrap: wrap; }
+.dlg-list { max-height: 40vh; overflow: auto; font-size: .85rem; margin: .5rem 0 0; padding-left: 1.1rem; font-family: var(--mono); }
+.dlg-path { font-family: var(--mono); font-size: .8rem; color: var(--muted); word-break: break-all; }
+.field { display: flex; flex-direction: column; gap: .25rem; margin-top: .4rem; }
+.field > label { font-size: .85rem; font-weight: 500; }
+input[type=text] { width: 100%; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 6px; padding: .5rem .6rem; height: 2.5rem; }
+table.tasti-aiuto { width: 100%; border-collapse: collapse; font-size: .85rem; }
+table.tasti-aiuto td { padding: .25rem .4rem; border-bottom: 1px solid var(--glass-bordo); }
+table.tasti-aiuto td:first-child { font-family: var(--mono); font-size: .78rem; color: var(--primary); white-space: nowrap; }
+#toast { position: fixed; bottom: 3.6rem; left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--accent-text);
+  padding: .55rem 1rem; border-radius: 6px; font-size: .88rem; box-shadow: 0 6px 20px rgba(0,0,0,.25); opacity: 0; pointer-events: none;
+  transition: opacity .2s; max-width: calc(100vw - 32px); z-index: 10; }
+#toast.show { opacity: 1; }
+#toast.err { background: var(--danger); color: var(--on-fill); }
+#lavoro { position: fixed; inset: 0; display: grid; place-items: center; z-index: 9; background: rgba(8, 11, 24, .35); }
+#lavoro div { font-family: var(--mono); font-size: .85rem; padding: .8rem 1.2rem; border-radius: 8px; border: 1px solid var(--glass-bordo); }
+
+@media (max-width: 760px) {
+  main.pannelli { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; }
+  .top-sub, .c-c, .c-m { display: none !important; }
+  #statusLeft { display: none; }
+}
+
+/* ---- effetto vetro smerigliato (sempre in fondo) ----
+   sotto: il blu notte con aloni arancio (accento e ambra della palette);
+   sopra: pannelli semitrasparenti che sfocano lo sfondo, con un bordo chiaro sottile. */
+:root { --glass: rgba(24, 32, 65, .55); --glass-forte: rgba(24, 32, 65, .78); --glass-tenue: rgba(15, 20, 40, .35);
+  --glass-bordo: rgba(231, 234, 244, .09); --sfoca: blur(20px) saturate(140%); }
+html, body { background: var(--bg); }
+body { background: transparent; }
+#ambiente { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 55% at 10% 0%, rgba(240, 161, 78, .24), transparent 70%),
+    radial-gradient(55% 55% at 92% 100%, rgba(227, 154, 82, .2), transparent 70%),
+    radial-gradient(45% 45% at 62% 40%, rgba(240, 161, 78, .08), transparent 72%),
+    var(--bg); }
+header.top, footer.tasti { background: var(--glass); -webkit-backdrop-filter: var(--sfoca); backdrop-filter: var(--sfoca); }
+header.top { border-bottom: 2px solid var(--brand-line); }
+footer.tasti { background: var(--glass-forte); border-top: 1px solid var(--glass-bordo); }
+.pane { background: var(--glass); -webkit-backdrop-filter: var(--sfoca); backdrop-filter: var(--sfoca); border-color: var(--glass-bordo); }
+.pane.attivo { border-color: var(--primary); }
+.intest { background: rgba(24, 32, 65, .5); border-bottom-color: var(--glass-bordo); }
+.pathbar, .pane-stato { border-color: var(--glass-bordo); }
+.btn { background: rgba(31, 40, 80, .55); }
+.btn.primary { background: var(--accent); }
+.btn[aria-pressed="true"] { background: rgba(159, 176, 234, .14); }
+.pathbar select, input[type=text] { background: rgba(15, 20, 40, .6); }
+dialog { background: var(--glass-forte); border-color: var(--glass-bordo); -webkit-backdrop-filter: var(--sfoca); backdrop-filter: var(--sfoca); }
+dialog::backdrop { background: rgba(8, 11, 24, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#lavoro div { background: var(--glass-forte); -webkit-backdrop-filter: var(--sfoca); backdrop-filter: var(--sfoca); }
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+</head>
+<body>
+<div id="ambiente" aria-hidden="true"></div>
+<div id="app" class="con-modificato">
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><rect x="1.5" y="4" width="29" height="24" rx="4" fill="none" stroke="#9FB0EA" stroke-width="1.6"/><line x1="16" y1="4" x2="16" y2="28" stroke="#9FB0EA" stroke-width="1.6"/><rect x="4.5" y="9" width="9" height="2.6" rx="1" fill="#F0A14E"/><rect x="4.5" y="14" width="9" height="1.6" rx=".8" fill="#9BA4C2"/><rect x="4.5" y="18.5" width="6.5" height="1.6" rx=".8" fill="#9BA4C2"/><rect x="18.5" y="9" width="9" height="1.6" rx=".8" fill="#9BA4C2"/><rect x="18.5" y="13.5" width="7" height="1.6" rx=".8" fill="#9BA4C2"/><rect x="18.5" y="18" width="9" height="1.6" rx=".8" fill="#9BA4C2"/></svg>
+    </div>
+    <div><div class="top-title">Ngfiles</div><div class="top-sub">gestione file a due pannelli</div></div>
+    <div class="top-spacer"></div>
+    <span id="appunti" class="chip hidden" role="status"></span>
+    <div class="toggles" role="group" aria-label="Colonne e file mostrati">
+      <button class="btn small" type="button" id="tCreato" aria-pressed="false">Creato</button>
+      <button class="btn small" type="button" id="tModificato" aria-pressed="true">Modificato</button>
+      <button class="btn small" type="button" id="tCartelle" aria-pressed="true" title="Calcola la dimensione delle cartelle">Dim. cartelle</button>
+      <button class="btn small" type="button" id="tNascosti" aria-pressed="false" title="⌘⇧.">Nascosti</button>
+      <button class="btn small icon" type="button" id="tAiuto" title="Scorciatoie da tastiera" aria-label="Scorciatoie da tastiera">?</button>
+    </div>
+  </header>
+  <main class="pannelli">
+    <section class="pane" data-i="0" aria-label="Pannello sinistro"></section>
+    <section class="pane" data-i="1" aria-label="Pannello destro"></section>
+  </main>
+  <footer class="tasti">
+    <button class="btn small" type="button" data-cmd="rinomina"><kbd>⇧↩</kbd> Rinomina</button>
+    <button class="btn small" type="button" data-cmd="apri"><kbd>↩</kbd> Apri</button>
+    <button class="btn small" type="button" data-cmd="f5"><kbd>⇧⌘C</kbd> Copia →</button>
+    <button class="btn small" type="button" data-cmd="f6"><kbd>⇧⌘X</kbd> Sposta →</button>
+    <button class="btn small" type="button" data-cmd="cartella"><kbd>⇧⌘N</kbd> Cartella</button>
+    <button class="btn small" type="button" data-cmd="cestino"><kbd>⌘⌫</kbd> Cestino</button>
+    <span class="grow" id="statusLeft">Pronto.</span>
+    <button class="btn small" type="button" data-cmd="taglia"><kbd>⌘X</kbd> Taglia</button>
+    <button class="btn small" type="button" data-cmd="copia"><kbd>⌘C</kbd> Copia</button>
+    <button class="btn small" type="button" data-cmd="incolla" id="bIncolla"><kbd>⌘V</kbd> Incolla</button>
+  </footer>
+</div>
+<dialog id="dlgMsg"><h3 id="msgTitle"></h3><div id="msgBody"></div><div class="dlg-actions" id="msgActions"></div></dialog>
+<div id="lavoro" class="hidden"><div id="lavoroTesto">Un momento…</div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function toast(msg, err = false) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'show' + (err ? ' err' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = ''; }, err ? 6000 : Math.max(2400, msg.length * 55));
+}
+function status(msg) { $('#statusLeft').textContent = msg; }
+
+function dialogo(titolo, corpo, bottoni = [{ label: 'OK', value: true, primary: true }]) {
+  return new Promise(resolve => {
+    const dlg = $('#dlgMsg');
+    $('#msgTitle').textContent = titolo;
+    $('#msgBody').replaceChildren(typeof corpo === 'string' ? h('p', { text: corpo }) : corpo);
+    const btns = bottoni.map(b => h('button', {
+      class: 'btn' + (b.primary ? ' primary' : '') + (b.danger ? ' danger' : ''), text: b.label, type: 'button',
+      onclick: () => { dlg.close('x'); resolve(b.value); },
+    }));
+    $('#msgActions').replaceChildren(...btns);
+    const defBtn = btns[bottoni.findIndex(b => b.primary || b.danger)];
+    if (defBtn && typeof corpo === 'string' || defBtn && !corpo.querySelector?.('input')) defBtn.autofocus = true;
+    dialogo.scegli = v => { dlg.close('x'); resolve(v); };
+    dlg.onclose = () => { if (!dlg.open) resolve(dlg.returnValue === '' ? (bottoni.find(b => b.cancel) || {}).value : undefined); };
+    dlg.returnValue = '';
+    dlg.showModal();
+    const def = btns[bottoni.findIndex(b => b.primary || b.danger)];
+    if (def && !$('#dlgInput')) setTimeout(() => def.focus(), 20);
+  });
+}
+const conferma = (titolo, corpo, si = 'Sì', danger = false) =>
+  dialogo(titolo, corpo, [{ label: 'Annulla', value: false, cancel: true }, { label: si, value: true, primary: !danger, danger }]);
+
+/** Chiede un testo. selFine: fin dove selezionare all'inizio (per rinominare solo il nome, senza estensione). */
+async function chiedi(titolo, etichetta, valore = '', selFine = null, nota = null) {
+  const inp = h('input', { type: 'text', id: 'dlgInput', value: valore, autocomplete: 'off', spellcheck: 'false' });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dialogo.scegli(true); } });
+  const body = h('div', {}, nota, h('div', { class: 'field' }, h('label', { for: 'dlgInput', text: etichetta }), inp));
+  setTimeout(() => { inp.focus(); inp.setSelectionRange(0, selFine ?? valore.length); }, 30);
+  const ok = await dialogo(titolo, body, [{ label: 'Annulla', value: false, cancel: true }, { label: 'OK', value: true, primary: true }]);
+  const v = inp.value.trim();
+  return ok && v ? v : null;
+}
+
+/* ================= ponte con Swift (o file finti nel browser) ================= */
+const nativo = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ng);
+async function ng(op, args = {}) {
+  if (nativo) {
+    try { return await window.webkit.messageHandlers.ng.postMessage({ op, ...args }); }
+    catch (e) { throw new Error(typeof e === 'string' ? e : (e && e.message) || String(e)); }
+  }
+  return finto(op, args);
+}
+
+/* Anteprima nel browser: un piccolo disco finto in memoria, così l'interfaccia si prova anche fuori dall'app. */
+const FINTO = (() => {
+  const t = Date.now(), g = 864e5, n = new Map();
+  const add = (p, d, s = 0, age = 1) => n.set(p, { d, s, c: t - age * g * 3, m: t - age * g });
+  ['/', '/Users', '/Users/demo', '/Users/demo/Documenti', '/Users/demo/Download', '/Users/demo/Scrivania', '/Users/demo/Documenti/Progetti', '/Applications', '/Users/demo/Documenti/Foto 2026']
+    .forEach((p, i) => add(p, true, 0, i + 2));
+  add('/Users/demo/Documenti/Lettera.docx', false, 48213, 4); add('/Users/demo/Documenti/bilancio.xlsx', false, 120400, 9);
+  add('/Users/demo/Documenti/note.txt', false, 812, 1); add('/Users/demo/Documenti/.nascosto', false, 20, 30);
+  add('/Users/demo/Documenti/Foto 2026/mare.jpg', false, 3_400_000, 12); add('/Users/demo/Documenti/Progetti/sito.html', false, 9800, 3);
+  add('/Users/demo/Download/installer.dmg', false, 152_000_000, 2); add('/Users/demo/Download/manuale.pdf', false, 2_310_000, 6);
+  add('/Users/demo/Download/archivio.zip', false, 41_000_000, 15); add('/Users/demo/Scrivania/promemoria.md', false, 1400, 0);
+  add('/Applications/Ngfiles.app', true, 0, 1); n.get('/Applications/Ngfiles.app').p = true;
+  return { n, cc: 0, pb: [], prefs: {} };
+})();
+function finto(op, a) {
+  const N = FINTO.n, dir = p => p.replace(/\/[^/]+$/, '') || '/', nome = p => p.split('/').pop();
+  const figli = d => [...N.keys()].filter(p => p !== '/' && dir(p) === d);
+  const unisci = (d, n) => (d === '/' ? '' : d) + '/' + n;
+  const copiaRic = (src, t) => { for (const [p, v] of [...N]) if (p === src || p.startsWith(src + '/')) N.set(t + p.slice(src.length), { ...v, m: Date.now() }); };
+  const togli = src => { for (const p of [...N.keys()]) if (p === src || p.startsWith(src + '/')) N.delete(p); };
+  const libero = (d, n) => { const m = n.match(/^(.*?)(\.[^.]*)?$/); let i = 1, t; do { t = unisci(d, m[1] + (i === 1 ? ' copia' : ' copia ' + i) + (m[2] || '')); i++; } while (N.has(t)); return t; };
+  switch (op) {
+    case 'luoghi': return { casa: '/Users/demo', preferiti: [{ nome: 'Inizio (demo)', path: '/Users/demo' }, { nome: 'Documenti', path: '/Users/demo/Documenti' }, { nome: 'Download', path: '/Users/demo/Download' }, { nome: 'Applicazioni', path: '/Applications' }], volumi: [{ nome: 'Macintosh HD', path: '/' }] };
+    case 'elenco': {
+      if (!N.get(a.path)?.d) throw new Error('La cartella non esiste più: ' + a.path);
+      const voci = figli(a.path).map(p => ({ n: nome(p), ...N.get(p), p: !!N.get(p).p, h: nome(p).startsWith('.'), l: false })).filter(v => a.nascosti || !v.h);
+      return { path: a.path, voci, libero: 212_000_000_000, volume: 'Macintosh HD' };
+    }
+    case 'conflitti': return a.paths.filter(s => unisci(a.dest, nome(s)) !== s && N.has(unisci(a.dest, nome(s)))).map(nome);
+    case 'copia': case 'sposta': {
+      let fatti = 0, saltati = 0; const errori = [], coppie = [], sostituiti = [];
+      for (const s of a.paths) {
+        let t = unisci(a.dest, nome(s));
+        if (a.dest === s || a.dest.startsWith(s + '/')) { errori.push(nome(s) + ': non si può mettere una cartella dentro se stessa'); continue; }
+        if (t === s) { if (op === 'sposta') { saltati++; continue; } t = libero(a.dest, nome(s)); }
+        else if (N.has(t)) { if (a.politica === 'salta') { saltati++; continue; } if (a.politica === 'entrambi') t = libero(a.dest, nome(s)); else { const c = '/.Trash/' + nome(t) + '-' + Date.now(); copiaRic(t, c); togli(t); sostituiti.push([t, c]); } }
+        copiaRic(s, t); if (op === 'sposta') togli(s); fatti++; coppie.push([s, t]);
+      }
+      return { fatti, saltati, errori, coppie, sostituiti };
+    }
+    case 'rinomina': { const t = unisci(dir(a.path), a.nome); if (N.has(t)) throw new Error(`Esiste già un elemento chiamato «${a.nome}».`); copiaRic(a.path, t); togli(a.path); return a.nome; }
+    case 'cartella': { const t = unisci(a.path, a.nome); if (N.has(t)) throw new Error(`Esiste già un elemento chiamato «${a.nome}».`); N.set(t, { d: true, s: 0, c: Date.now(), m: Date.now() }); return a.nome; }
+    case 'cestino': case 'elimina': {
+      const coppie = [];
+      for (const x of a.paths) { if (op === 'cestino') { const c = '/.Trash/' + nome(x) + '-' + Date.now(); copiaRic(x, c); coppie.push([x, c]); } togli(x); }
+      return { fatti: a.paths.length, errori: [], coppie };
+    }
+    case 'ripristina': {
+      let fatti = 0; const errori = [];
+      for (const x of a.cestina) if (N.has(x)) { togli(x); fatti++; }
+      for (const [da, aa] of a.sposta) { if (!N.has(da)) { errori.push(nome(da) + ': non lo trovo più'); continue; } if (N.has(aa)) { errori.push(nome(aa) + ': al suo posto c\'è già un altro elemento'); continue; } copiaRic(da, aa); togli(da); fatti++; }
+      return { fatti, errori };
+    }
+    case 'dimensione': return [...N].filter(([k]) => k.startsWith(a.path + '/')).reduce((s, [, v]) => s + (v.d ? 0 : v.s), 0);
+    case 'annullaDimensioni': FINTO.gen = (FINTO.gen || 0) + 1; return FINTO.gen;
+    case 'esiste': return !!N.get(a.path)?.d;
+    case 'pbScrivi': FINTO.pb = a.paths; return ++FINTO.cc;
+    case 'pbLeggi': return { cc: FINTO.cc, paths: FINTO.pb };
+    case 'prefsLeggi': return FINTO.prefs;
+    case 'prefsSalva': FINTO.prefs = a.prefs; return true;
+    case 'apri': toast('Aprirei ' + nome(a.path) + ' con la sua app'); return true;
+    case 'mostra': toast('Mostrerei nel Finder'); return true;
+  }
+  throw new Error('Operazione sconosciuta: ' + op);
+}
+
+/* ================= stato ================= */
+const opz = { creato: false, modificato: true, nascosti: false, cartelle: true };
+const cacheDim = new Map();          // percorso cartella → { m: data di modifica, sz }
+let luoghi = { casa: '/', preferiti: [], volumi: [] };
+let attivo = 0;
+let appunti = null;               // { modo: 'copia' | 'taglia', paths, cc }
+const P = [0, 1].map(i => ({
+  i, el: $(`.pane[data-i="${i}"]`), path: '/', voci: [], cur: 0, sel: new Set(),
+  ord: { k: 'n', dir: 1 }, libero: 0, volume: '', storia: [],
+}));
+const altro = () => P[1 - attivo];
+const pa = () => P[attivo];
+
+const unisci = (d, n) => (d === '/' ? '' : d) + '/' + n;
+const superiore = p => p === '/' ? null : (p.replace(/\/[^/]+\/?$/, '') || '/');
+function divNome(v) {
+  if (v.d && !v.p) return [v.n, ''];
+  const k = v.n.lastIndexOf('.');
+  return k > 0 && k < v.n.length - 1 ? [v.n.slice(0, k), v.n.slice(k + 1)] : [v.n, ''];
+}
+const fmtNum = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+function dim(b) {
+  if (b < 1000) return b + ' B';
+  const u = ['kB', 'MB', 'GB', 'TB']; let i = -1;
+  do { b /= 1000; i++; } while (b >= 1000 && i < u.length - 1);
+  return fmtNum.format(b) + ' ' + u[i];
+}
+const fmtData = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+const data = ms => { if (!ms) return ''; const [d, o] = fmtData.format(new Date(ms)).split(', '); return `${d}<span class="ora"> ${o}</span>`; };
+
+/* ================= icone ================= */
+const IC = {
+  dir: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.2c0-.7.5-1.2 1.2-1.2h3.4l1.5 1.6h5.7c.7 0 1.2.5 1.2 1.2v6.5c0 .7-.5 1.2-1.2 1.2H2.7c-.7 0-1.2-.5-1.2-1.2z" fill="rgba(159,176,234,.22)" stroke="#9FB0EA" stroke-width="1.1"/></svg>',
+  file: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z" fill="none" stroke="#9BA4C2" stroke-width="1.1"/><path d="M9.5 1.5v3h3" fill="none" stroke="#9BA4C2" stroke-width="1.1"/></svg>',
+  app: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="3" fill="none" stroke="#9FB0EA" stroke-width="1.1"/><circle cx="8" cy="8" r="2.2" fill="#9FB0EA"/></svg>',
+  su: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="#9BA4C2" stroke-width="1.3"/></svg>',
+  link: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z" fill="none" stroke="#9BA4C2" stroke-width="1.1"/><path d="M6 11l4-4M7 7h3v3" fill="none" stroke="#F0A14E" stroke-width="1.1"/></svg>',
+};
+
+/* ================= pannelli ================= */
+function costruisciPane(p) {
+  p.el.innerHTML = `
+    <div class="pathbar">
+      <select aria-label="Luoghi e dischi"></select>
+      <div class="briciole" aria-label="Percorso"></div>
+      <button class="btn small icon" type="button" data-a="su" title="Cartella superiore (⌫)" aria-label="Cartella superiore">↑</button>
+      <button class="btn small icon" type="button" data-a="finder" title="Mostra nel Finder" aria-label="Mostra nel Finder">⌕</button>
+    </div>
+    <div class="intest">
+      <button type="button" data-k="n">Nome</button><button type="button" data-k="e">Est.</button>
+      <button type="button" data-k="s" class="num">Dimensione</button>
+      <button type="button" data-k="c" class="num c-c">Creato</button><button type="button" data-k="m" class="num c-m">Modificato</button>
+    </div>
+    <div class="lista" role="listbox" aria-multiselectable="true"></div>
+    <div class="pane-stato"><span class="s1"></span><span class="s2"></span></div>`;
+  const sel = $('select', p.el), lista = $('.lista', p.el);
+  sel.addEventListener('change', () => { if (sel.value) vai(p, sel.value); sel.value = ''; attiva(p.i); });
+  p.el.addEventListener('mousedown', () => attiva(p.i));
+  $('[data-a="su"]', p.el).onclick = () => { attiva(p.i); suDi(p); };
+  $('[data-a="finder"]', p.el).onclick = () => { attiva(p.i); comandi.finder(); };
+  $('.briciole', p.el).addEventListener('click', e => { const b = e.target.closest('button'); if (b) vai(p, b.dataset.p); });
+  $('.briciole', p.el).addEventListener('dblclick', () => comandi.vaia());
+  $$('.intest button', p.el).forEach(b => b.onclick = () => {
+    const k = b.dataset.k;
+    p.ord = { k, dir: p.ord.k === k ? -p.ord.dir : (k === 'n' || k === 'e' ? 1 : -1) };
+    const nomeCur = voceCur(p)?.n; ordina(p); p.cur = Math.max(0, righe(p).findIndex(v => v.n === nomeCur)); disegna(p); salvaPrefs();
+  });
+  // WebKit non manda "click" sulle righe trascinabili: si reagisce alla pressione del tasto, come nel Finder
+  let rimanda = null;
+  lista.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    const r = e.target.closest('.riga'); if (!r) return;
+    const i = +r.dataset.i, v = righe(p)[i];
+    rimanda = null;
+    if (e.detail >= 2 && !e.metaKey && !e.shiftKey) { p.sel.clear(); p.cur = i; ritocca(p); entra(p); return; }
+    if (e.metaKey) { if (v.n !== '..') toggleSel(p, v.n); p.cur = i; }
+    else if (e.shiftKey) { selIntervallo(p, p.cur, i); p.cur = i; }
+    else if (p.sel.size > 1 && p.sel.has(v.n)) { p.cur = i; rimanda = i; }   // forse sta per trascinare la selezione
+    else { p.sel.clear(); p.cur = i; }
+    ritocca(p);
+  });
+  lista.addEventListener('mouseup', e => {
+    if (rimanda === null) return;
+    const r = e.target.closest('.riga');
+    if (r && +r.dataset.i === rimanda) { p.sel.clear(); ritocca(p); }
+    rimanda = null;
+  });
+  // trascina fra i pannelli o su una cartella: sposta; con ⌥ copia
+  lista.addEventListener('dragstart', e => {
+    rimanda = null;
+    const r = e.target.closest('.riga'); if (!r) return;
+    const v = righe(p)[+r.dataset.i];
+    if (v.n === '..') { e.preventDefault(); return; }
+    if (!p.sel.has(v.n)) { p.sel.clear(); p.cur = +r.dataset.i; ritocca(p); }
+    trascina = { da: p.i, paths: obiettivi(p) };
+    e.dataTransfer.effectAllowed = 'copyMove';
+    e.dataTransfer.setData('text/plain', trascina.paths.join('\n'));
+  });
+  lista.addEventListener('dragend', () => { trascina = null; pulisciBersagli(); });
+  lista.addEventListener('dragover', e => {
+    if (!trascina) return;
+    const dest = destDrop(p, e);
+    pulisciBersagli();
+    if (!dest) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = e.altKey ? 'copy' : 'move';
+    (dest.riga || lista).classList.add('bersaglio');
+  });
+  lista.addEventListener('dragleave', e => { if (!lista.contains(e.relatedTarget)) pulisciBersagli(); });
+  lista.addEventListener('drop', e => {
+    const dest = trascina && destDrop(p, e); pulisciBersagli();
+    if (!dest) return;
+    e.preventDefault();
+    const paths = trascina.paths; trascina = null;
+    attiva(p.i);
+    trasferisci(paths, dest.path, !e.altKey, true);
+  });
+}
+let trascina = null;
+function pulisciBersagli() { $$('.bersaglio').forEach(x => x.classList.remove('bersaglio')); }
+function destDrop(p, e) {
+  const r = e.target.closest('.riga');
+  if (r) {
+    const v = righe(p)[+r.dataset.i];
+    if (v.d && !v.p) {
+      const path = v.n === '..' ? superiore(p.path) : unisci(p.path, v.n);
+      if (!trascina.paths.includes(path)) return { path, riga: r };
+    }
+  }
+  if (p.i === trascina.da) return null;
+  return { path: p.path };
+}
+
+function righe(p) { return p.path === '/' ? p.voci : [{ n: '..', d: true }, ...p.voci]; }
+function voceCur(p) { return righe(p)[p.cur]; }
+function toggleSel(p, n) { p.sel.has(n) ? p.sel.delete(n) : p.sel.add(n); }
+function selIntervallo(p, a, b) {
+  const r = righe(p); const [x, y] = a < b ? [a, b] : [b, a];
+  for (let i = x; i <= y; i++) if (r[i].n !== '..') p.sel.add(r[i].n);
+}
+/** percorsi su cui agire: i segnati, oppure l'elemento sotto il cursore */
+function obiettivi(p) {
+  if (p.sel.size) return [...p.sel].map(n => unisci(p.path, n));
+  const v = voceCur(p);
+  return v && v.n !== '..' ? [unisci(p.path, v.n)] : [];
+}
+
+const coll = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
+function ordina(p) {
+  const { k, dir } = p.ord;
+  p.voci.sort((a, b) => {
+    const da = a.d && !a.p, db = b.d && !b.p;
+    if (da !== db) return da ? -1 : 1;
+    let r = 0;
+    if (k === 'e') r = coll.compare(divNome(a)[1], divNome(b)[1]);
+    else if (k === 's') r = (a.sz ?? a.s) - (b.sz ?? b.s);
+    else if (k === 'c' || k === 'm') r = a[k] - b[k];
+    return (r || coll.compare(a.n, b.n)) * (k === 'n' ? dir : (r ? dir : 1));
+  });
+}
+
+async function carica(p, path, { tieni = null, quietly = false } = {}) {
+  try {
+    const r = await ng('elenco', { path, nascosti: opz.nascosti });
+    const cambio = r.path !== p.path;
+    p.path = r.path; p.voci = r.voci; p.libero = r.libero; p.volume = r.volume;
+    if (cambio) p.sel.clear();
+    else { const nomi = new Set(r.voci.map(v => v.n)); for (const n of [...p.sel]) if (!nomi.has(n)) p.sel.delete(n); }
+    for (const v of p.voci) if (v.d) { const c = cacheDim.get(unisci(p.path, v.n)); if (c && c.m === v.m) v.sz = c.sz; }
+    ordina(p);
+    const idx = tieni ? righe(p).findIndex(v => v.n === tieni) : -1;
+    p.cur = idx >= 0 ? idx : (cambio ? 0 : Math.min(p.cur, righe(p).length - 1));
+    disegna(p);
+    calcolaDimensioni(p);
+    return true;
+  } catch (e) {
+    if (!quietly) toast(e.message, true);
+    return false;
+  }
+}
+/** Calcola in sottofondo la dimensione delle cartelle del pannello, una alla volta.
+    Se il pannello cambia cartella (o si ricarica) il giro in corso si ferma: ne parte uno nuovo. */
+async function calcolaDimensioni(p) {
+  let g;
+  try { g = await ng('annullaDimensioni', { canale: p.i }); } catch (e) { return; }
+  p.gen = g;
+  if (!opz.cartelle) { p.calcolo = false; statoPane(p); return; }
+  const dir = p.path, voci = p.voci;
+  const daFare = voci.filter(v => v.d && v.sz == null);
+  if (!daFare.length) return;
+  p.calcolo = true; statoPane(p);
+  for (const v of daFare) {
+    if (p.gen !== g || p.voci !== voci) return;
+    const path = unisci(dir, v.n);
+    let sz;
+    try { sz = await ng('dimensione', { path, canale: p.i, gen: g }); } catch (e) { sz = null; }
+    if (p.gen !== g || p.voci !== voci) return;
+    if (sz == null) continue;
+    v.sz = sz;
+    cacheDim.set(path, { m: v.m, sz });
+    const el = $(`.lista .riga[data-i="${righe(p).indexOf(v)}"] .c-s`, p.el);
+    if (el) el.textContent = dim(sz);
+    if (p.sel.has(v.n)) statoPane(p);
+  }
+  p.calcolo = false;
+  if (p.ord.k === 's') { const n = voceCur(p)?.n; ordina(p); p.cur = Math.max(0, righe(p).findIndex(v => v.n === n)); disegna(p); }
+  else statoPane(p);
+}
+
+async function vai(p, path, tieni = null) {
+  const prima = p.path;
+  if (await carica(p, path, { tieni })) { if (prima !== p.path) { p.storia.push(prima); salvaPrefs(); } }
+}
+function suDi(p) {
+  const s = superiore(p.path); if (!s) return;
+  const da = p.path.split('/').pop();
+  vai(p, s, da);
+}
+async function entra(p) {
+  const v = voceCur(p); if (!v) return;
+  if (v.n === '..') return suDi(p);
+  const path = unisci(p.path, v.n);
+  if (v.d && !v.p) return vai(p, path);
+  try { await ng('apri', { path }); status('Aperto ' + v.n); } catch (e) { toast(e.message, true); }
+}
+
+function disegna(p) {
+  const r = righe(p);
+  if (p.cur >= r.length) p.cur = Math.max(0, r.length - 1);
+  const tagliati = appunti && appunti.modo === 'taglia' ? new Set(appunti.paths) : null;
+  let html = '';
+  for (let i = 0; i < r.length; i++) {
+    const v = r[i];
+    if (v.n === '..') {
+      html += `<div class="riga su dir${i === p.cur ? ' cur' : ''}" data-i="${i}" role="option"><span class="c-n">${IC.su}<span class="nome">..</span></span><span class="c-e"></span><span class="c-s num">su</span><span class="c-c"></span><span class="c-m"></span></div>`;
+      continue;
+    }
+    const [base, ext] = divNome(v);
+    const dir = v.d && !v.p;
+    const cl = ['riga', dir ? 'dir' : 'file', i === p.cur && 'cur', p.sel.has(v.n) && 'sel', v.h && 'nascosto',
+      tagliati && tagliati.has(unisci(p.path, v.n)) && 'taglio'].filter(Boolean).join(' ');
+    const ic = v.p ? IC.app : dir ? IC.dir : v.l ? IC.link : IC.file;
+    const sz = v.d ? (v.sz != null ? dim(v.sz) : `<span style="opacity:.7">${opz.cartelle ? '…' : (v.p ? 'app' : 'cartella')}</span>`) : dim(v.s);
+    html += `<div class="${cl}" data-i="${i}" role="option" aria-selected="${p.sel.has(v.n)}" draggable="true" title="${esc(v.n)}"><span class="c-n">${ic}<span class="nome">${esc(base)}</span></span><span class="c-e">${esc(ext)}</span><span class="c-s num">${sz}</span><span class="c-c">${data(v.c)}</span><span class="c-m">${data(v.m)}</span></div>`;
+  }
+  const lista = $('.lista', p.el);
+  lista.innerHTML = html || '';
+  if (!p.voci.length) lista.insertAdjacentHTML('beforeend', '<div class="vuoto">Cartella vuota.</div>');
+  const c = lista.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest' });
+
+  // percorso
+  const parti = p.path.split('/').filter(Boolean);
+  let acc = '', bric = `<button type="button" data-p="/">${esc(p.volume || 'Disco')}</button>`;
+  for (const x of parti) { acc += '/' + x; bric += `<span class="sep">›</span><button type="button" data-p="${esc(acc)}">${esc(x)}</button>`; }
+  $('.briciole', p.el).innerHTML = `<span>${bric}</span>`;
+  $('.briciole', p.el).title = p.path;
+
+  // luoghi
+  const sel = $('select', p.el);
+  if (!sel.options.length || sel.dataset.v !== luoghi.volumi.length + ':' + luoghi.preferiti.length) {
+    sel.innerHTML = '<option value="">Vai a…</option>' +
+      '<optgroup label="Preferiti">' + luoghi.preferiti.map(l => `<option value="${esc(l.path)}">${esc(l.nome)}</option>`).join('') + '</optgroup>' +
+      '<optgroup label="Dischi">' + luoghi.volumi.map(l => `<option value="${esc(l.path)}">${esc(l.nome)}</option>`).join('') + '</optgroup>';
+    sel.dataset.v = luoghi.volumi.length + ':' + luoghi.preferiti.length;
+  }
+
+  // ordinamento
+  $$('.intest button', p.el).forEach(b => {
+    const on = b.dataset.k === p.ord.k;
+    b.classList.toggle('ord', on);
+    b.textContent = b.textContent.replace(/ [▲▼]$/, '') + (on ? (p.ord.dir > 0 ? ' ▲' : ' ▼') : '');
+  });
+
+  statoPane(p);
+}
+
+/** aggiorna cursore e selezione senza ricreare le righe (così il doppio clic resta sullo stesso elemento) */
+function ritocca(p) {
+  const r = righe(p), lista = $('.lista', p.el);
+  for (const el of lista.children) {
+    if (!el.dataset.i) continue;
+    const i = +el.dataset.i, v = r[i]; if (!v) continue;
+    const s = p.sel.has(v.n);
+    el.classList.toggle('cur', i === p.cur);
+    el.classList.toggle('sel', s);
+    el.setAttribute('aria-selected', s);
+  }
+  const c = lista.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest' });
+  statoPane(p);
+}
+
+function statoPane(p) {
+  const nd = p.voci.filter(v => v.d && !v.p).length, nf = p.voci.length - nd;
+  let s1 = `${nd} ${nd === 1 ? 'cartella' : 'cartelle'}, ${nf} file`;
+  if (p.sel.size) {
+    const tot = p.voci.filter(v => p.sel.has(v.n)).reduce((a, v) => a + (v.d ? (v.sz || 0) : v.s), 0);
+    s1 = `<span class="sel">${p.sel.size} ${p.sel.size === 1 ? 'selezionato' : 'selezionati'} · ${dim(tot)}</span>`;
+  }
+  $('.s1', p.el).innerHTML = s1;
+  $('.s2', p.el).textContent = (p.calcolo ? 'calcolo dimensioni… · ' : '') + (p.libero ? dim(p.libero) + ' liberi' : '');
+  p.el.classList.toggle('attivo', p.i === attivo);
+}
+
+function attiva(i) {
+  if (attivo === i) return;
+  attivo = i;
+  P.forEach(p => p.el.classList.toggle('attivo', p.i === attivo));
+  salvaPrefs();
+}
+
+/* ================= operazioni ================= */
+function lavoro(testo) {
+  clearTimeout(lavoro._t);
+  if (testo) lavoro._t = setTimeout(() => { $('#lavoroTesto').textContent = testo; $('#lavoro').classList.remove('hidden'); }, 250);
+  else $('#lavoro').classList.add('hidden');
+}
+const quanti = n => n === 1 ? '1 elemento' : n + ' elementi';
+const nomiDi = paths => h('ul', { class: 'dlg-list' }, paths.slice(0, 60).map(x => h('li', { text: x.split('/').pop() })), paths.length > 60 ? h('li', { text: `… e altri ${paths.length - 60}` }) : null);
+
+async function aggiornaTutti(pulisci = false) {
+  if (pulisci) cacheDim.clear();
+  await Promise.all(P.map(p => carica(p, p.path, { tieni: voceCur(p)?.n, quietly: true })));
+}
+window.ngAggiorna = () => { if (!$('#dlgMsg').open) aggiornaTutti(); };
+
+/* ---- annulla (⌘Z): ogni operazione lascia la ricetta per tornare indietro ----
+   cestina: percorsi da mettere nel Cestino (le copie fatte); sposta: [da, a] da rimettere a posto, in ordine. */
+const storia = [];
+function registra(testo, cestina = [], sposta = []) {
+  if (!cestina.length && !sposta.length) return;
+  storia.push({ testo, cestina, sposta });
+  if (storia.length > 30) storia.shift();
+}
+async function annulla() {
+  const op = storia.pop();
+  if (!op) return toast('Niente da annullare.');
+  lavoro('Annullo…');
+  try {
+    const r = await ng('ripristina', { cestina: op.cestina, sposta: op.sposta });
+    lavoro(null);
+    await aggiornaTutti(true);
+    status('Annullato: ' + op.testo);
+    if (r.errori.length) dialogo('Annullato solo in parte', h('div', {}, h('p', { text: 'Annullato: ' + op.testo }), h('ul', { class: 'dlg-list' }, r.errori.map(x => h('li', { text: x })))));
+    else toast('Annullato: ' + op.testo + '.');
+  } catch (e) { lavoro(null); toast(e.message, true); }
+}
+
+/** copia o sposta paths in dest, chiedendo cosa fare dei nomi già presenti */
+async function trasferisci(paths, dest, sposta, chiedere = true) {
+  if (!paths.length) return toast('Niente da ' + (sposta ? 'spostare' : 'copiare') + '.');
+  const da = superiore(paths[0]);
+  if (sposta && paths.every(x => superiore(x) === dest)) return toast('Sono già in questa cartella.');
+  if (chiedere) {
+    const ok = await conferma(sposta ? 'Sposta' : 'Copia',
+      h('div', {}, h('p', { text: `${sposta ? 'Spostare' : 'Copiare'} ${quanti(paths.length)} in:` }), h('p', { class: 'dlg-path', text: dest }), nomiDi(paths)),
+      sposta ? 'Sposta' : 'Copia');
+    if (!ok) return;
+  }
+  let politica = sposta ? 'salta' : 'entrambi';
+  try {
+    const conf = await ng('conflitti', { paths, dest });
+    if (conf.length) {
+      politica = await dialogo('Nomi già presenti',
+        h('div', {}, h('p', { text: `In ${dest.split('/').pop() || '/'} c'è già ${conf.length === 1 ? 'un elemento' : conf.length + ' elementi'} con lo stesso nome:` }),
+          nomiDi(conf), h('p', { class: 'dlg-path', text: 'Sostituisci mette nel Cestino quello che c\'era.' })),
+        [{ label: 'Annulla', value: null, cancel: true }, { label: 'Salta', value: 'salta' },
+         { label: 'Mantieni entrambi', value: 'entrambi' }, { label: 'Sostituisci', value: 'sostituisci', primary: true }]);
+      if (!politica) return;
+    }
+    lavoro(sposta ? 'Sposto…' : 'Copio…');
+    const r = await ng(sposta ? 'sposta' : 'copia', { paths, dest, politica });
+    const indietro = (r.sostituiti || []).map(([dov, cest]) => [cest, dov]);
+    if (sposta) registra(`spostamento di ${quanti(r.fatti)}`, [], [...(r.coppie || []).map(([a, b]) => [b, a]), ...indietro]);
+    else registra(`copia di ${quanti(r.fatti)}`, (r.coppie || []).map(c => c[1]), indietro);
+    lavoro(null);
+    P.forEach(p => { if (p.path === da) p.sel.clear(); });
+    if (sposta && appunti && appunti.modo === 'taglia') impostaAppunti(null);
+    await aggiornaTutti(true);
+    const dst = P.find(p => p.path === dest);
+    if (dst && r.fatti && paths.length === 1) await carica(dst, dest, { tieni: paths[0].split('/').pop(), quietly: true });
+    const msg = `${sposta ? 'Spostati' : 'Copiati'} ${quanti(r.fatti)}` + (r.saltati ? `, saltati ${r.saltati}` : '') + '.';
+    status(msg);
+    if (r.errori.length) dialogo('Qualcosa non è andato', h('div', {}, h('p', { text: msg }), h('ul', { class: 'dlg-list' }, r.errori.map(x => h('li', { text: x })))));
+    else toast(msg);
+  } catch (e) { lavoro(null); toast(e.message, true); }
+}
+
+function impostaAppunti(a) {
+  appunti = a;
+  const c = $('#appunti');
+  if (!a) c.classList.add('hidden');
+  else {
+    c.replaceChildren(h('span', { text: `${a.modo === 'taglia' ? '✂ da spostare' : '⧉ da copiare'}: ${quanti(a.paths.length)}` }),
+      h('button', { type: 'button', title: 'Svuota', 'aria-label': 'Svuota gli appunti', text: '×', onclick: () => { impostaAppunti(null); } }));
+    c.classList.remove('hidden');
+  }
+  $('#bIncolla').classList.toggle('primary', !!a);
+  P.forEach(disegna);
+}
+
+const comandi = {
+  apri: () => entra(pa()),
+  su: () => suDi(pa()),
+  finder: async () => { const o = obiettivi(pa()); await ng('mostra', { paths: o.length ? o : [pa().path] }).catch(e => toast(e.message, true)); },
+  async copia(modo = 'copia') {
+    const paths = obiettivi(pa());
+    if (!paths.length) return toast('Seleziona prima qualcosa.');
+    let cc = -1;
+    try { cc = await ng('pbScrivi', { paths }); } catch (e) { /* gli appunti interni bastano */ }
+    impostaAppunti({ modo, paths, cc });
+    pa().sel.clear(); disegna(pa());
+    toast(`${modo === 'taglia' ? 'Tagliati' : 'Copiati'} ${quanti(paths.length)}: vai nella cartella giusta e premi ⌘V.`);
+  },
+  taglia: () => comandi.copia('taglia'),
+  async incolla(forzaSposta = false) {
+    let paths, sposta;
+    let pb = null;
+    try { pb = await ng('pbLeggi'); } catch (e) { /* niente */ }
+    if (appunti && (!pb || pb.cc === appunti.cc)) { paths = appunti.paths; sposta = appunti.modo === 'taglia' || forzaSposta; }
+    else if (pb && pb.paths.length) { paths = pb.paths; sposta = forzaSposta; }   // file copiati nel Finder
+    if (!paths) return toast('Niente da incollare: prima ⌘C o ⌘X.');
+    await trasferisci(paths, pa().path, sposta, false);
+  },
+  f5: () => trasferisci(obiettivi(pa()), altro().path, false),
+  f6: () => trasferisci(obiettivi(pa()), altro().path, true),
+  async rinomina() {
+    const p = pa(), v = voceCur(p);
+    if (!v || v.n === '..') return;
+    const k = (v.d && !v.p) ? -1 : v.n.lastIndexOf('.');
+    const nuovo = await chiedi('Rinomina', 'Nuovo nome', v.n, k > 0 ? k : v.n.length);
+    if (!nuovo || nuovo === v.n) return;
+    try {
+      const n = await ng('rinomina', { path: unisci(p.path, v.n), nome: nuovo });
+      registra(`rinomina di «${v.n}» in «${n}»`, [], [[unisci(p.path, n), unisci(p.path, v.n)]]);
+      p.sel.delete(v.n);
+      await carica(p, p.path, { tieni: n });
+      if (altro().path === p.path) await carica(altro(), p.path, { quietly: true });
+      status(`Rinominato in ${n}`);
+    } catch (e) { toast(e.message, true); }
+  },
+  async cartella() {
+    const p = pa();
+    const nome = await chiedi('Nuova cartella', 'Nome della cartella', 'Nuova cartella');
+    if (!nome) return;
+    try { const n = await ng('cartella', { path: p.path, nome }); registra(`nuova cartella «${n}»`, [unisci(p.path, n)]); await carica(p, p.path, { tieni: n }); if (altro().path === p.path) await carica(altro(), p.path, { quietly: true }); }
+    catch (e) { toast(e.message, true); }
+  },
+  async cestino(definitivo = false) {
+    const p = pa(), paths = obiettivi(p);
+    if (!paths.length) return;
+    const ok = definitivo
+      ? await conferma('Elimina definitivamente', h('div', {}, h('p', { text: `Eliminare per sempre ${quanti(paths.length)}? Non finiscono nel Cestino e non si possono recuperare.` }), nomiDi(paths)), 'Elimina per sempre', true)
+      : await conferma('Sposta nel Cestino', h('div', {}, h('p', { text: `Spostare ${quanti(paths.length)} nel Cestino?` }), nomiDi(paths)), 'Sposta nel Cestino');
+    if (!ok) return;
+    const cur = p.cur;
+    lavoro('Elimino…');
+    try {
+      const r = await ng(definitivo ? 'elimina' : 'cestino', { paths });
+      if (!definitivo) registra(`Cestino di ${quanti(r.fatti)}`, [], (r.coppie || []).map(([dov, cest]) => [cest, dov]));
+      lavoro(null);
+      p.sel.clear();
+      if (appunti) { const via = new Set(paths); const resto = appunti.paths.filter(x => !via.has(x)); if (resto.length !== appunti.paths.length) impostaAppunti(resto.length ? { ...appunti, paths: resto } : null); }
+      await aggiornaTutti(true); p.cur = Math.min(cur, righe(p).length - 1); disegna(p);
+      const msg = `${quanti(r.fatti)} ${definitivo ? 'eliminati' : 'nel Cestino'}.`;
+      status(msg);
+      if (r.errori.length) dialogo('Qualcosa non è andato', h('ul', { class: 'dlg-list' }, r.errori.map(x => h('li', { text: x }))));
+      else toast(msg);
+    } catch (e) { lavoro(null); toast(e.message, true); }
+  },
+  elimina: () => comandi.cestino(true),
+  async vaia() {
+    const p = pa();
+    const dest = await chiedi('Vai alla cartella', 'Percorso (anche ~/…)', p.path);
+    if (dest) vai(p, dest);
+  },
+  creato: () => cambiaOpz('creato'),
+  modificato: () => cambiaOpz('modificato'),
+  nascosti: () => cambiaOpz('nascosti'),
+  annulla,
+  aggiorna: async () => { await aggiornaTutti(true); status('Aggiornato.'); },
+  scambia() { const a = P[0].path, b = P[1].path; vai(P[0], b); vai(P[1], a); },
+  uguale() { vai(altro(), pa().path); },
+  aiuto,
+};
+window.ngComando = c => { if (!$('#dlgMsg').open && comandi[c]) comandi[c](); };
+/* voce di menu Modifica › Annulla: nei campi di testo annulla la scrittura, altrimenti l'ultima operazione sui file */
+window.ngAnnullaMenu = () => {
+  if (document.activeElement && document.activeElement.matches('input, textarea')) document.execCommand('undo');
+  else if (!$('#dlgMsg').open) annulla();
+};
+
+function cambiaOpz(k) {
+  opz[k] = !opz[k];
+  applicaOpz();
+  if (k === 'nascosti') aggiornaTutti();
+  if (k === 'cartelle') P.forEach(p => { disegna(p); calcolaDimensioni(p); });
+  salvaPrefs();
+}
+function applicaOpz() {
+  $('#app').classList.toggle('con-creato', opz.creato);
+  $('#app').classList.toggle('con-modificato', opz.modificato);
+  $('#tCreato').setAttribute('aria-pressed', opz.creato);
+  $('#tModificato').setAttribute('aria-pressed', opz.modificato);
+  $('#tNascosti').setAttribute('aria-pressed', opz.nascosti);
+  $('#tCartelle').setAttribute('aria-pressed', opz.cartelle);
+}
+$('#tCreato').onclick = () => cambiaOpz('creato');
+$('#tModificato').onclick = () => cambiaOpz('modificato');
+$('#tNascosti').onclick = () => cambiaOpz('nascosti');
+$('#tCartelle').onclick = () => cambiaOpz('cartelle');
+$('#tAiuto').onclick = () => aiuto();
+$$('footer [data-cmd]').forEach(b => b.onclick = () => comandi[b.dataset.cmd]());
+
+function aiuto() {
+  const righe = [
+    ['↑ ↓  PgSu PgGiù  Home Fine', 'muovi il cursore'], ['⇥ Tab', 'passa all\'altro pannello'],
+    ['↩ Invio  ⌘↓  doppio clic', 'apri la cartella o il file'], ['⌫  ⌘↑', 'cartella superiore'],
+    ['Spazio', 'seleziona e passa al successivo'], ['⇧↑ ⇧↓  ⇧clic  ⌘clic', 'seleziona più elementi'], ['⌘A', 'seleziona tutto'],
+    ['⌘X  ⌘C  ⌘V', 'taglia, copia, incolla (anche con il Finder)'], ['⌘Z', 'annulla l\'ultima operazione (anche più volte)'], ['⌥⌘V', 'incolla spostando'],
+    ['⇧⌘C  /  ⇧⌘X', 'copia / sposta nell\'altro pannello (anche F5 / F6)'], ['trascina', 'sposta nell\'altro pannello o su una cartella (con ⌥ copia)'],
+    ['⇧↩', 'rinomina (anche F2)'], ['⇧⌘N', 'nuova cartella (anche F7)'], ['⌘⌫', 'sposta nel Cestino (anche F8)'], ['⇧F8  ⌥⌘⌫', 'elimina definitivamente'],
+    ['⇧⌘G', 'vai a un percorso'], ['⌘R', 'aggiorna'], ['⇧⌘.', 'mostra o nascondi i file nascosti'], ['⌘U', 'scambia i pannelli'], ['⌘=  (⇧⌘0)', 'l\'altro pannello va nella stessa cartella'], ['⌘→  ⌘←', 'il pannello di destra / sinistra va nella cartella dell\'altro'],
+    ['lettere', 'salta al nome che comincia così'],
+  ];
+  dialogo('Scorciatoie', h('div', {}, h('p', { class: 'dlg-path', text: 'Sulle tastiere Mac i tasti F si premono insieme a fn.' }),
+    h('table', { class: 'tasti-aiuto' }, righe.map(([a, b]) => h('tr', {}, h('td', { text: a }), h('td', { text: b }))))));
+}
+
+/* ================= tastiera ================= */
+// i pulsanti non tengono il focus: la tastiera resta ai pannelli
+document.addEventListener('mousedown', e => { const b = e.target.closest('button, select'); if (b && !b.closest('dialog') && b.tagName === 'BUTTON') e.preventDefault(); });
+let cerca = '', cercaT = 0;
+document.addEventListener('keydown', e => {
+  if ($('#dlgMsg').open) return;
+  const t = e.target;
+  if (t.matches && t.matches('input, textarea, select')) return;
+  const p = pa(), r = righe(p), k = e.key, cmd = e.metaKey;
+  const pagina = Math.max(1, Math.floor($('.lista', p.el).clientHeight / 28) - 1);
+  const muovi = n => {
+    const nuovo = Math.max(0, Math.min(r.length - 1, n));
+    if (e.shiftKey) selIntervallo(p, p.cur, nuovo);
+    p.cur = nuovo; ritocca(p);
+  };
+  let fatto = true;
+  if (cmd && !e.altKey && k.toLowerCase() === 'c' && !e.shiftKey) comandi.copia();
+  else if (cmd && e.shiftKey && (k.toLowerCase() === 'c' || e.code === 'KeyC')) comandi.f5();
+  else if (cmd && e.shiftKey && (k.toLowerCase() === 'x' || e.code === 'KeyX')) comandi.f6();
+  else if (cmd && k.toLowerCase() === 'x') comandi.taglia();
+  else if (cmd && k.toLowerCase() === 'v') comandi.incolla(e.altKey);
+  else if (cmd && k.toLowerCase() === 'a') { r.forEach(v => v.n !== '..' && p.sel.add(v.n)); ritocca(p); }
+  else if (cmd && k.toLowerCase() === 'r' && !e.shiftKey) comandi.aggiorna();
+  else if (cmd && !e.shiftKey && (k.toLowerCase() === 'z' || e.code === 'KeyZ')) annulla();
+  else if (cmd && e.shiftKey && k.toLowerCase() === 'n') comandi.cartella();
+  else if (cmd && e.shiftKey && k.toLowerCase() === 'g') comandi.vaia();
+  else if (cmd && e.shiftKey && (k === '.' || k === ':' || e.code === 'Period')) comandi.nascosti();
+  else if (cmd && k.toLowerCase() === 'u') comandi.scambia();
+  else if (cmd && (k === '=' || e.code === 'Equal' || (e.shiftKey && e.code === 'Digit0'))) comandi.uguale();
+  else if (cmd && k === 'ArrowRight') vai(P[1], P[0].path);
+  else if (cmd && k === 'ArrowLeft') vai(P[0], P[1].path);
+  else if (cmd && k === 'Backspace') comandi.cestino(e.altKey);
+  else if (cmd && k === 'ArrowUp') suDi(p);
+  else if (cmd && k === 'ArrowDown') entra(p);
+  else if (cmd || e.ctrlKey) fatto = false;
+  else if (k === 'ArrowDown') muovi(p.cur + 1);
+  else if (k === 'ArrowUp') muovi(p.cur - 1);
+  else if (k === 'PageDown') muovi(p.cur + pagina);
+  else if (k === 'PageUp') muovi(p.cur - pagina);
+  else if (k === 'Home') muovi(0);
+  else if (k === 'End') muovi(r.length - 1);
+  else if (k === 'Tab') attiva(1 - attivo);
+  else if (k === 'ArrowLeft' && !e.shiftKey) attiva(0);
+  else if (k === 'ArrowRight' && !e.shiftKey) attiva(1);
+  else if (k === 'Enter' && e.shiftKey) comandi.rinomina();
+  else if (k === 'Enter') entra(p);
+  else if (k === 'Backspace') suDi(p);
+  else if (k === 'Delete' || k === 'F8') comandi.cestino(e.shiftKey);
+  else if (k === 'F2' || (k === 'F6' && e.shiftKey)) comandi.rinomina();
+  else if (k === 'F3') entra(p);
+  else if (k === 'F5') comandi.f5();
+  else if (k === 'F6') comandi.f6();
+  else if (k === 'F7') comandi.cartella();
+  else if (k === 'Escape') { if (p.sel.size) { p.sel.clear(); ritocca(p); } else if (appunti) impostaAppunti(null); }
+  else if (k === ' ' || k === 'Insert') {
+    const v = voceCur(p);
+    if (v && v.n !== '..') {
+      toggleSel(p, v.n);
+    }
+    muovi(p.cur + 1);
+  } else if (k.length === 1 && !e.altKey) {
+    const ora = Date.now();
+    cerca = (ora - cercaT < 900 ? cerca : '') + k.toLowerCase(); cercaT = ora;
+    const i = r.findIndex(v => v.n.toLowerCase().startsWith(cerca));
+    if (i >= 0) { p.cur = i; ritocca(p); }
+  } else fatto = false;
+  if (fatto) e.preventDefault();
+});
+
+/* ================= preferenze ================= */
+let salvaT = 0;
+function salvaPrefs() {
+  clearTimeout(salvaT);
+  salvaT = setTimeout(() => ng('prefsSalva', { prefs: { ...opz, paths: P.map(p => p.path), ord: P.map(p => p.ord), attivo } }).catch(() => {}), 400);
+}
+
+async function avvio() {
+  P.forEach(costruisciPane);
+  try { luoghi = await ng('luoghi'); } catch (e) { toast(e.message, true); }
+  let pr = {};
+  try { pr = await ng('prefsLeggi') || {}; } catch (e) { /* prima volta */ }
+  for (const k of ['creato', 'modificato', 'nascosti', 'cartelle']) if (typeof pr[k] === 'boolean') opz[k] = pr[k];
+  applicaOpz();
+  if (Array.isArray(pr.ord)) pr.ord.forEach((o, i) => { if (o && o.k) P[i].ord = o; });
+  attivo = pr.attivo === 1 ? 1 : 0;
+  const dl = luoghi.preferiti.find(l => /Download/.test(l.nome));
+  const iniziali = [luoghi.casa, dl ? dl.path : luoghi.casa];
+  for (const p of P) {
+    const voluto = pr.paths && pr.paths[p.i];
+    if (!(voluto && await carica(p, voluto, { quietly: true }))) await carica(p, iniziali[p.i]);
+  }
+  if (!nativo) status('Anteprima nel browser: file finti.');
+}
+avvio();
+</script>
+</body>
+</html>

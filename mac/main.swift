@@ -354,7 +354,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                           backing: .buffered, defer: false)
         window.title = "Ngfiles"
         window.minSize = NSSize(width: 640, height: 420)
-        window.backgroundColor = NSColor(srgbRed: 0x0F / 255, green: 0x14 / 255, blue: 0x28 / 255, alpha: 1)
+        window.backgroundColor = NSColor(srgbRed: 0x0A / 255, green: 0x1C / 255, blue: 0x21 / 255, alpha: 1)
         window.titlebarAppearsTransparent = true
         window.appearance = NSAppearance(named: .darkAqua)
         window.contentView = webView

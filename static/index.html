@@ -7,16 +7,16 @@
 <link rel="icon" type="image/svg+xml" href="icona.svg">
 <link rel="stylesheet" href="font-dm.css">
 <style>
-/* ---- Ngfiles: palette «Passatore Notte» (StileNg) ----
-   tre blu per la struttura, testo chiaro, periwinkle per selezionare, un solo arancio per dire «guarda qui».
-   Sopra i colori pieni il testo è blu notte (on-fill), mai bianco. */
+/* ---- Ngfiles: palette «Laguna» (famiglia Passatore Notte) ----
+   tre petrolio per la struttura, testo chiaro, verde acqua per selezionare, un solo corallo per dire «guarda qui».
+   Sopra i colori pieni il testo è petrolio scuro (on-fill), mai bianco. */
 :root {
-  --bg: #0F1428; --panel: #182041; --line: #2A3460;
-  --panel-2: #1F2850; --line-strong: #3C4776;
-  --text: #E7EAF4; --muted: #9BA4C2; --title: #E7EAF4; --on-fill: #0F1428;
-  --primary: #9FB0EA; --accent: #F0A14E; --accent-text: #0F1428; --accent-soft: #3A2A1C;
-  --ok: #5BC08F; --warn: #E39A52; --danger: #E07A7A; --focus: #F0A14E;
-  --brand-line: #9FB0EA; --hi: #9FB0EA; --hi-bg: #232D5A;
+  --bg: #0A1C21; --panel: #11303A; --line: #1F4A55;
+  --panel-2: #173D48; --line-strong: #2C6170;
+  --text: #E3F2F1; --muted: #8FB5B6; --title: #E3F2F1; --on-fill: #0A1C21;
+  --primary: #6ED6C9; --accent: #FF8B6E; --accent-text: #0A1C21; --accent-soft: #3A2420;
+  --ok: #6CCB8F; --warn: #E8B55A; --danger: #F07A7A; --focus: #FF8B6E;
+  --brand-line: #6ED6C9; --hi: #6ED6C9; --hi-bg: #164A4E;
   --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: dark;
@@ -64,7 +64,7 @@ header.top { display: flex; align-items: center; gap: .8rem; padding: .55rem 1re
 main.pannelli { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; padding: .6rem; min-height: 0; }
 .pane { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; min-width: 0;
   border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
-.pane.attivo { border-color: var(--primary); box-shadow: 0 0 0 1px rgba(159, 176, 234, .35); }
+.pane.attivo { border-color: var(--primary); box-shadow: 0 0 0 1px rgba(110, 214, 201, .35); }
 
 .pathbar { display: flex; gap: .4rem; align-items: center; padding: .45rem .5rem; border-bottom: 1px solid var(--line); min-width: 0; }
 .pathbar select { flex: 0 0 auto; max-width: 9.5rem; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 6px;
@@ -73,7 +73,7 @@ main.pannelli { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1
   white-space: nowrap; direction: rtl; justify-content: flex-start; }
 .briciole > span { direction: ltr; display: inline-flex; align-items: center; }
 .briciole button { border: 0; background: none; padding: .1rem .25rem; border-radius: 4px; cursor: pointer; color: var(--muted); }
-.briciole button:hover { color: var(--text); background: rgba(159, 176, 234, .08); }
+.briciole button:hover { color: var(--text); background: rgba(110, 214, 201, .08); }
 .briciole button:last-child { color: var(--text); }
 .briciole .sep { color: var(--line-strong); padding: 0 .05rem; }
 
@@ -87,7 +87,7 @@ main.pannelli { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1
 
 .lista { overflow: auto; overflow-x: hidden; min-height: 0; outline: none; padding: .2rem 0 .6rem; }
 .riga { height: 1.75rem; border-left: 2px solid transparent; font-size: .88rem; }
-.riga:hover { background: rgba(159, 176, 234, .05); }
+.riga:hover { background: rgba(110, 214, 201, .05); }
 .riga > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-n { display: flex !important; align-items: center; gap: .45rem; min-width: 0; }
 .c-n .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -98,12 +98,12 @@ main.pannelli { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1
 .riga.dir .nome { font-weight: 500; }
 .riga.su .nome { color: var(--muted); font-family: var(--mono); }
 .riga.nascosto { opacity: .6; }
-.riga.cur { background: rgba(159, 176, 234, .09); border-left-color: var(--line-strong); }
-.pane.attivo .riga.cur { background: rgba(159, 176, 234, .2); border-left-color: var(--primary); }
+.riga.cur { background: rgba(110, 214, 201, .09); border-left-color: var(--line-strong); }
+.pane.attivo .riga.cur { background: rgba(110, 214, 201, .2); border-left-color: var(--primary); }
 .riga.sel .nome, .riga.sel .c-e, .riga.sel .c-s { color: var(--accent); }
 .riga.sel .c-n::before { content: "●"; color: var(--accent); font-size: .55rem; margin-right: -.2rem; }
 .riga.taglio { opacity: .42; font-style: italic; }
-.riga.bersaglio { background: rgba(240, 161, 78, .16) !important; box-shadow: inset 0 0 0 1px var(--accent); }
+.riga.bersaglio { background: rgba(255, 139, 110, .16) !important; box-shadow: inset 0 0 0 1px var(--accent); }
 .lista.bersaglio { box-shadow: inset 0 0 0 2px var(--accent); }
 .vuoto { padding: 1rem; color: var(--muted); font-size: .88rem; }
 
@@ -137,7 +137,7 @@ table.tasti-aiuto td:first-child { font-family: var(--mono); font-size: .78rem; 
   transition: opacity .2s; max-width: calc(100vw - 32px); z-index: 10; }
 #toast.show { opacity: 1; }
 #toast.err { background: var(--danger); color: var(--on-fill); }
-#lavoro { position: fixed; inset: 0; display: grid; place-items: center; z-index: 9; background: rgba(8, 11, 24, .35); }
+#lavoro { position: fixed; inset: 0; display: grid; place-items: center; z-index: 9; background: rgba(5, 14, 17, .35); }
 #lavoro div { font-family: var(--mono); font-size: .85rem; padding: .8rem 1.2rem; border-radius: 8px; border: 1px solid var(--glass-bordo); }
 
 @media (max-width: 760px) {
@@ -147,31 +147,31 @@ table.tasti-aiuto td:first-child { font-family: var(--mono); font-size: .78rem; 
 }
 
 /* ---- effetto vetro smerigliato (sempre in fondo) ----
-   sotto: il blu notte con aloni arancio (accento e ambra della palette);
+   sotto: il petrolio con un alone verde acqua e uno corallo (regola del vetro Laguna);
    sopra: pannelli semitrasparenti che sfocano lo sfondo, con un bordo chiaro sottile. */
-:root { --glass: rgba(24, 32, 65, .55); --glass-forte: rgba(24, 32, 65, .78); --glass-tenue: rgba(15, 20, 40, .35);
-  --glass-bordo: rgba(231, 234, 244, .09); --sfoca: blur(20px) saturate(140%); }
+:root { --glass: rgba(17, 48, 58, .55); --glass-forte: rgba(17, 48, 58, .78); --glass-tenue: rgba(10, 28, 33, .35);
+  --glass-bordo: rgba(227, 242, 241, .09); --sfoca: blur(20px) saturate(140%); }
 html, body { background: var(--bg); }
 body { background: transparent; }
 #ambiente { position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(60% 55% at 10% 0%, rgba(240, 161, 78, .24), transparent 70%),
-    radial-gradient(55% 55% at 92% 100%, rgba(227, 154, 82, .2), transparent 70%),
-    radial-gradient(45% 45% at 62% 40%, rgba(240, 161, 78, .08), transparent 72%),
+    radial-gradient(60% 55% at 10% 0%, rgba(110, 214, 201, .26), transparent 70%),
+    radial-gradient(55% 55% at 92% 100%, rgba(255, 139, 110, .26), transparent 70%),
+    radial-gradient(45% 45% at 62% 40%, rgba(110, 214, 201, .07), transparent 72%),
     var(--bg); }
 header.top, footer.tasti { background: var(--glass); -webkit-backdrop-filter: var(--sfoca); backdrop-filter: var(--sfoca); }
 header.top { border-bottom: 2px solid var(--brand-line); }
 footer.tasti { background: var(--glass-forte); border-top: 1px solid var(--glass-bordo); }
 .pane { background: var(--glass); -webkit-backdrop-filter: var(--sfoca); backdrop-filter: var(--sfoca); border-color: var(--glass-bordo); }
 .pane.attivo { border-color: var(--primary); }
-.intest { background: rgba(24, 32, 65, .5); border-bottom-color: var(--glass-bordo); }
+.intest { background: rgba(17, 48, 58, .5); border-bottom-color: var(--glass-bordo); }
 .pathbar, .pane-stato { border-color: var(--glass-bordo); }
-.btn { background: rgba(31, 40, 80, .55); }
+.btn { background: rgba(23, 61, 72, .55); }
 .btn.primary { background: var(--accent); }
-.btn[aria-pressed="true"] { background: rgba(159, 176, 234, .14); }
-.pathbar select, input[type=text] { background: rgba(15, 20, 40, .6); }
+.btn[aria-pressed="true"] { background: rgba(110, 214, 201, .14); }
+.pathbar select, input[type=text] { background: rgba(10, 28, 33, .6); }
 dialog { background: var(--glass-forte); border-color: var(--glass-bordo); -webkit-backdrop-filter: var(--sfoca); backdrop-filter: var(--sfoca); }
-dialog::backdrop { background: rgba(8, 11, 24, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+dialog::backdrop { background: rgba(5, 14, 17, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 #lavoro div { background: var(--glass-forte); -webkit-backdrop-filter: var(--sfoca); backdrop-filter: var(--sfoca); }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
 </style>
@@ -181,7 +181,7 @@ dialog::backdrop { background: rgba(8, 11, 24, .45); -webkit-backdrop-filter: bl
 <div id="app" class="con-modificato">
   <header class="top">
     <div class="logo" aria-hidden="true">
-      <svg viewBox="0 0 32 32"><rect x="1.5" y="4" width="29" height="24" rx="4" fill="none" stroke="#9FB0EA" stroke-width="1.6"/><line x1="16" y1="4" x2="16" y2="28" stroke="#9FB0EA" stroke-width="1.6"/><rect x="4.5" y="9" width="9" height="2.6" rx="1" fill="#F0A14E"/><rect x="4.5" y="14" width="9" height="1.6" rx=".8" fill="#9BA4C2"/><rect x="4.5" y="18.5" width="6.5" height="1.6" rx=".8" fill="#9BA4C2"/><rect x="18.5" y="9" width="9" height="1.6" rx=".8" fill="#9BA4C2"/><rect x="18.5" y="13.5" width="7" height="1.6" rx=".8" fill="#9BA4C2"/><rect x="18.5" y="18" width="9" height="1.6" rx=".8" fill="#9BA4C2"/></svg>
+      <svg viewBox="0 0 32 32"><rect x="1.5" y="4" width="29" height="24" rx="4" fill="none" stroke="#6ED6C9" stroke-width="1.6"/><line x1="16" y1="4" x2="16" y2="28" stroke="#6ED6C9" stroke-width="1.6"/><rect x="4.5" y="9" width="9" height="2.6" rx="1" fill="#FF8B6E"/><rect x="4.5" y="14" width="9" height="1.6" rx=".8" fill="#8FB5B6"/><rect x="4.5" y="18.5" width="6.5" height="1.6" rx=".8" fill="#8FB5B6"/><rect x="18.5" y="9" width="9" height="1.6" rx=".8" fill="#8FB5B6"/><rect x="18.5" y="13.5" width="7" height="1.6" rx=".8" fill="#8FB5B6"/><rect x="18.5" y="18" width="9" height="1.6" rx=".8" fill="#8FB5B6"/></svg>
     </div>
     <div><div class="top-title">Ngfiles</div><div class="top-sub">gestione file a due pannelli</div></div>
     <div class="top-spacer"></div>
@@ -389,11 +389,11 @@ const data = ms => { if (!ms) return ''; const [d, o] = fmtData.format(new Date(
 
 /* ================= icone ================= */
 const IC = {
-  dir: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.2c0-.7.5-1.2 1.2-1.2h3.4l1.5 1.6h5.7c.7 0 1.2.5 1.2 1.2v6.5c0 .7-.5 1.2-1.2 1.2H2.7c-.7 0-1.2-.5-1.2-1.2z" fill="rgba(159,176,234,.22)" stroke="#9FB0EA" stroke-width="1.1"/></svg>',
-  file: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z" fill="none" stroke="#9BA4C2" stroke-width="1.1"/><path d="M9.5 1.5v3h3" fill="none" stroke="#9BA4C2" stroke-width="1.1"/></svg>',
-  app: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="3" fill="none" stroke="#9FB0EA" stroke-width="1.1"/><circle cx="8" cy="8" r="2.2" fill="#9FB0EA"/></svg>',
-  su: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="#9BA4C2" stroke-width="1.3"/></svg>',
-  link: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z" fill="none" stroke="#9BA4C2" stroke-width="1.1"/><path d="M6 11l4-4M7 7h3v3" fill="none" stroke="#F0A14E" stroke-width="1.1"/></svg>',
+  dir: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.2c0-.7.5-1.2 1.2-1.2h3.4l1.5 1.6h5.7c.7 0 1.2.5 1.2 1.2v6.5c0 .7-.5 1.2-1.2 1.2H2.7c-.7 0-1.2-.5-1.2-1.2z" fill="rgba(110,214,201,.22)" stroke="#6ED6C9" stroke-width="1.1"/></svg>',
+  file: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z" fill="none" stroke="#8FB5B6" stroke-width="1.1"/><path d="M9.5 1.5v3h3" fill="none" stroke="#8FB5B6" stroke-width="1.1"/></svg>',
+  app: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="3" fill="none" stroke="#6ED6C9" stroke-width="1.1"/><circle cx="8" cy="8" r="2.2" fill="#6ED6C9"/></svg>',
+  su: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7l4-4 4 4" fill="none" stroke="#8FB5B6" stroke-width="1.3"/></svg>',
+  link: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z" fill="none" stroke="#8FB5B6" stroke-width="1.1"/><path d="M6 11l4-4M7 7h3v3" fill="none" stroke="#FF8B6E" stroke-width="1.1"/></svg>',
 };
 
 /* ================= pannelli ================= */

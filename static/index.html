@@ -128,6 +128,24 @@ dialog p { margin: .4rem 0; }
 .dlg-path { font-family: var(--mono); font-size: .8rem; color: var(--muted); word-break: break-all; }
 .field { display: flex; flex-direction: column; gap: .25rem; margin-top: .4rem; }
 .field > label { font-size: .85rem; font-weight: 500; }
+.campi { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .8rem; }
+.campi .largo { grid-column: 1 / -1; }
+.campi select { background: rgba(10, 28, 33, .6); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .5rem; }
+table.info { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: .3rem; }
+table.info td { padding: .3rem .4rem; border-bottom: 1px solid var(--glass-bordo, var(--line)); vertical-align: top; }
+table.info td:first-child { color: var(--muted); white-space: nowrap; width: 1%; padding-right: 1rem; }
+table.info td.mono { font-family: var(--mono); font-size: .8rem; word-break: break-all; }
+.anteprima { margin: .6rem 0 0; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 6px; max-height: 30vh; overflow: auto;
+  font-family: var(--mono); font-size: .78rem; line-height: 1.6; }
+.anteprima .da { color: var(--muted); }
+.anteprima .a { color: var(--primary); }
+#menuWeb { position: fixed; z-index: 20; min-width: 14rem; padding: .3rem; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); box-shadow: 0 12px 40px rgba(0,0,0,.45); font-size: .85rem; }
+#menuWeb button { display: flex; justify-content: space-between; gap: 2rem; width: 100%; padding: .3rem .6rem; border: 0; border-radius: 5px; background: none; text-align: left; cursor: default; }
+#menuWeb button:hover:not(:disabled) { background: var(--primary); color: var(--on-fill); }
+#menuWeb button:disabled { opacity: .45; }
+#menuWeb button span { font-family: var(--mono); font-size: .75rem; opacity: .7; }
+#menuWeb hr { border: 0; border-top: 1px solid var(--line); margin: .3rem .2rem; }
 input[type=text] { width: 100%; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 6px; padding: .5rem .6rem; height: 2.5rem; }
 table.tasti-aiuto { width: 100%; border-collapse: collapse; font-size: .85rem; }
 table.tasti-aiuto td { padding: .25rem .4rem; border-bottom: 1px solid var(--glass-bordo); }
@@ -344,6 +362,17 @@ function finto(op, a) {
       for (const [da, aa] of a.sposta) { if (!N.has(da)) { errori.push(nome(da) + ': non lo trovo più'); continue; } if (N.has(aa)) { errori.push(nome(aa) + ': al suo posto c\'è già un altro elemento'); continue; } copiaRic(da, aa); togli(da); fatti++; }
       return { fatti, errori };
     }
+    case 'rinominaGruppo': {
+      const tmp = a.coppie.map(([x, n]) => { const t = '/.tmp' + Math.random(); copiaRic(x, t); togli(x); return [t, unisci(dir(x), n), x]; });
+      tmp.forEach(([t, n]) => { copiaRic(t, n); togli(t); });
+      return { fatti: tmp.length, errori: [], coppie: tmp.map(([, n, x]) => [n, x]) };
+    }
+    case 'info': {
+      const voci = a.paths.map(x => { const v = N.get(x); const s = v.d ? [...N].filter(([k]) => k.startsWith(x + '/')).reduce((t, [, w]) => t + (w.d ? 0 : w.s), 0) : v.s;
+        return { n: nome(x), d: v.d && !v.p, s, tipo: v.d ? 'Cartella' : 'Documento', c: v.c, m: v.m, app: v.d ? '' : 'Anteprima' }; });
+      return { voci, totale: voci.reduce((t, v) => t + v.s, 0), file: voci.filter(v => !v.d).length, cartelle: voci.filter(v => v.d).length };
+    }
+    case 'pbTesto': toast('Copiato negli appunti: ' + a.testo); return true;
     case 'dimensione': return [...N].filter(([k]) => k.startsWith(a.path + '/')).reduce((s, [, v]) => s + (v.d ? 0 : v.s), 0);
     case 'annullaDimensioni': FINTO.gen = (FINTO.gen || 0) + 1; return FINTO.gen;
     case 'esiste': return !!N.get(a.path)?.d;
@@ -427,7 +456,7 @@ function costruisciPane(p) {
   // WebKit non manda "click" sulle righe trascinabili: si reagisce alla pressione del tasto, come nel Finder
   let rimanda = null;
   lista.addEventListener('mousedown', e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.ctrlKey) return;      // ctrl-clic è il tasto destro: lo gestisce menuContestuale
     const r = e.target.closest('.riga'); if (!r) return;
     const i = +r.dataset.i, v = righe(p)[i];
     rimanda = null;
@@ -444,6 +473,7 @@ function costruisciPane(p) {
     if (r && +r.dataset.i === rimanda) { p.sel.clear(); ritocca(p); }
     rimanda = null;
   });
+  lista.addEventListener('contextmenu', e => { e.preventDefault(); menuContestuale(p, e); });
   // trascina fra i pannelli o su una cartella: sposta; con ⌥ copia
   lista.addEventListener('dragstart', e => {
     rimanda = null;
@@ -783,6 +813,7 @@ const comandi = {
   f5: () => trasferisci(obiettivi(pa()), altro().path, false),
   f6: () => trasferisci(obiettivi(pa()), altro().path, true),
   async rinomina() {
+    if (pa().sel.size > 1) return rinominaGruppo(pa());
     const p = pa(), v = voceCur(p);
     if (!v || v.n === '..') return;
     const k = (v.d && !v.p) ? -1 : v.n.lastIndexOf('.');
@@ -827,6 +858,18 @@ const comandi = {
     } catch (e) { lavoro(null); toast(e.message, true); }
   },
   elimina: () => comandi.cestino(true),
+  info: () => informazioni(pa()),
+  async percorso() {
+    const o = obiettivi(pa()), paths = o.length ? o : [pa().path];
+    try { await ng('pbTesto', { testo: paths.join('\n') }); toast(paths.length === 1 ? 'Percorso copiato: ' + paths[0] : `Copiati ${paths.length} percorsi.`); }
+    catch (e) { toast(e.message, true); }
+  },
+  /** apre tutti i selezionati (una cartella sola: ci entra) */
+  async apriTutti() {
+    const p = pa(), o = obiettivi(p);
+    if (o.length <= 1) return entra(p);
+    for (const x of o) await ng('apri', { path: x }).catch(e => toast(e.message, true));
+  },
   async vaia() {
     const p = pa();
     const dest = await chiedi('Vai alla cartella', 'Percorso (anche ~/…)', p.path);
@@ -841,6 +884,169 @@ const comandi = {
   uguale() { vai(altro(), pa().path); },
   aiuto,
 };
+/* ================= menu del tasto destro ================= */
+async function menuContestuale(p, e) {
+  attiva(p.i);
+  const r = e.target.closest('.riga');
+  const i = r ? +r.dataset.i : -1, v = i >= 0 ? righe(p)[i] : null;
+  if (v && v.n !== '..') { if (!p.sel.has(v.n)) { p.sel.clear(); } p.cur = i; }
+  else { p.sel.clear(); p.cur = 0; }               // spazio vuoto: si agisce sulla cartella del pannello
+  ritocca(p);
+  const paths = obiettivi(p), n = paths.length;
+  const pieno = { ...comandi };
+  let voci;
+  if (n) {
+    const sel = n === 1 ? [v] : righe(p).filter(x => p.sel.has(x.n));
+    const soloFile = sel.every(x => x && (!x.d || x.p));
+    voci = [
+      { t: n === 1 ? 'Apri' : `Apri ${n} elementi`, c: 'apriTutti', k: '\r' },
+      soloFile ? { t: 'Apri con', sub: 'apricon' } : null,
+      { sep: true },
+      { t: n === 1 ? 'Rinomina…' : `Rinomina ${n} elementi…`, c: 'rinomina', k: '\r', m: 'shift' },
+      { t: 'Informazioni', c: 'info', k: 'i', m: 'cmd' },
+      { t: 'Mostra nel Finder', c: 'finder' },
+      { t: n === 1 ? 'Copia percorso' : 'Copia percorsi', c: 'percorso', k: 'c', m: 'cmd opt' },
+      { sep: true },
+      { t: 'Taglia', c: 'taglia', k: 'x', m: 'cmd' },
+      { t: 'Copia', c: 'copia', k: 'c', m: 'cmd' },
+      { t: 'Incolla qui', c: 'incolla', k: 'v', m: 'cmd' },
+      { sep: true },
+      { t: 'Copia nell\'altro pannello', c: 'f5', k: 'c', m: 'cmd shift' },
+      { t: 'Sposta nell\'altro pannello', c: 'f6', k: 'x', m: 'cmd shift' },
+      { sep: true },
+      { t: 'Sposta nel Cestino', c: 'cestino', k: '\b', m: 'cmd' },
+      { t: 'Elimina definitivamente…', c: 'elimina', k: '\b', m: 'cmd opt' },
+    ].filter(Boolean);
+  } else {
+    voci = [
+      { t: 'Nuova cartella', c: 'cartella', k: 'n', m: 'cmd shift' },
+      { t: 'Incolla qui', c: 'incolla', k: 'v', m: 'cmd' },
+      { sep: true },
+      { t: 'Informazioni sulla cartella', c: 'info', k: 'i', m: 'cmd' },
+      { t: 'Mostra nel Finder', c: 'finder' },
+      { t: 'Copia percorso', c: 'percorso', k: 'c', m: 'cmd opt' },
+      { sep: true },
+      { t: 'Stessa cartella nell\'altro pannello', c: 'uguale' },
+      { t: 'Aggiorna', c: 'aggiorna', k: 'r', m: 'cmd' },
+    ];
+  }
+  let scelta = '';
+  try { scelta = nativo ? await ng('menu', { voci, paths, x: e.clientX, y: e.clientY }) : await menuWeb(voci, e.clientX, e.clientY); }
+  catch (err) { return toast(err.message, true); }
+  if (!scelta) return;
+  if (scelta.startsWith('apricon:')) {
+    const app = scelta.slice(8);
+    try { await ng('apriCon', { paths, app: app || null }); } catch (err) { toast(err.message, true); }
+    return;
+  }
+  if (pieno[scelta]) pieno[scelta]();
+}
+/** stesso menu in HTML, solo per l'anteprima nel browser */
+function menuWeb(voci, x, y) {
+  return new Promise(resolve => {
+    $('#menuWeb')?.remove();
+    const tasto = v => !v.k ? '' : (v.m || '').replace('cmd', '⌘').replace('shift', '⇧').replace('opt', '⌥').replace(/ /g, '') +
+      ({ '\r': '↩', '\b': '⌫' }[v.k] || v.k.toUpperCase());
+    const m = h('div', { id: 'menuWeb' }, voci.map(v => v.sep ? h('hr') :
+      h('button', { type: 'button', disabled: !!v.sub, onclick: () => { m.remove(); resolve(v.c); } },
+        v.t + (v.sub ? ' (solo nell\'app) ›' : ''), h('span', { text: tasto(v) }))));
+    document.body.append(m);
+    m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px';
+    m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
+    setTimeout(() => document.addEventListener('mousedown', function via(ev) {
+      if (m.contains(ev.target)) return; document.removeEventListener('mousedown', via); m.remove(); resolve('');
+    }), 0);
+  });
+}
+
+/* ================= informazioni: posizione, dimensione, date ================= */
+const fmtLunga = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeStyle: 'short' });
+const byte = new Intl.NumberFormat('it-IT');
+async function informazioni(p) {
+  const o = obiettivi(p), paths = o.length ? o : [p.path];
+  lavoro('Calcolo la dimensione…');
+  let r;
+  try { r = await ng('info', { paths }); } catch (e) { lavoro(null); return toast(e.message, true); }
+  lavoro(null);
+  const riga = (a, b, mono = false) => b ? h('tr', {}, h('td', { text: a }), h('td', { text: b, class: mono ? 'mono' : '' })) : null;
+  const pos = superiore(paths[0]) || '/';
+  const misura = b => `${dim(b)}` + (b >= 1000 ? `  (${byte.format(b)} byte)` : '');
+  let titolo, corpo;
+  if (paths.length === 1) {
+    const v = r.voci[0];
+    titolo = v.n || paths[0];
+    corpo = h('table', { class: 'info' },
+      riga('Tipo', v.tipo || (v.d ? 'Cartella' : 'File')),
+      riga('Dimensione', misura(v.s)),
+      riga('Posizione', pos, true),
+      riga('Creato', v.c ? fmtLunga.format(new Date(v.c)) : ''),
+      riga('Modificato', v.m ? fmtLunga.format(new Date(v.m)) : ''),
+      riga('Si apre con', v.app));
+  } else {
+    titolo = quanti(paths.length);
+    const parti = [r.file && (r.file === 1 ? '1 file' : r.file + ' file'), r.cartelle && (r.cartelle === 1 ? '1 cartella' : r.cartelle + ' cartelle')].filter(Boolean).join(', ');
+    corpo = h('div', {}, h('table', { class: 'info' },
+      riga('Contenuto', parti),
+      riga('Dimensione totale', misura(r.totale)),
+      riga('Posizione', pos, true)), nomiDi(paths));
+  }
+  const b = await dialogo(titolo, corpo, [{ label: 'Mostra nel Finder', value: 'finder' }, { label: 'Copia percorso', value: 'percorso' }, { label: 'OK', value: null, primary: true, cancel: true }]);
+  if (b === 'finder') ng('mostra', { paths }).catch(e => toast(e.message, true));
+  if (b === 'percorso') comandi.percorso();
+}
+
+/* ================= rinomina in gruppo: nome + numero progressivo ================= */
+async function rinominaGruppo(p) {
+  const sel = righe(p).filter(v => p.sel.has(v.n));          // nell'ordine in cui li vedi
+  if (sel.length < 2) return;
+  const campo = (id, etichetta, el, largo = false) => h('div', { class: 'field' + (largo ? ' largo' : '') }, h('label', { for: id, text: etichetta }), el);
+  const base = h('input', { type: 'text', id: 'dlgInput', value: p.path.split('/').pop() || 'File', autocomplete: 'off', spellcheck: 'false' });
+  const sep = h('input', { type: 'text', id: 'gSep', value: ' ', autocomplete: 'off', spellcheck: 'false' });
+  const inizio = h('input', { type: 'text', id: 'gInizio', value: '1', inputmode: 'numeric', autocomplete: 'off' });
+  const cifre = h('select', { id: 'gCifre' }, ['1', '2', '3', '4'].map(c => h('option', { value: c, text: c === '1' ? 'come viene (1, 2 … 10)' : `${c} cifre (${'0'.repeat(c - 1)}1)` })));
+  const dove = h('select', { id: 'gDove' }, h('option', { value: 'dopo', text: 'dopo il nome (Nome 01)' }), h('option', { value: 'prima', text: 'prima del nome (01 Nome)' }));
+  cifre.value = String(Math.max(2, String(sel.length).length));
+  const ante = h('div', { class: 'anteprima' });
+  const nuovi = () => {
+    const n0 = Math.max(0, parseInt(inizio.value, 10) || 0), c = +cifre.value, b = base.value.trim(), s = sep.value;
+    return sel.map((v, i) => {
+      const num = String(n0 + i).padStart(c, '0'), [, ext] = divNome(v);
+      const corpo = !b ? num : dove.value === 'prima' ? num + s + b : b + s + num;
+      return corpo + (ext ? '.' + ext : '');
+    });
+  };
+  const aggiorna = () => {
+    const nn = nuovi();
+    ante.replaceChildren(...sel.slice(0, 12).map((v, i) => h('div', {}, h('span', { class: 'da', text: v.n }), ' → ', h('span', { class: 'a', text: nn[i] }))),
+      sel.length > 12 ? h('div', { class: 'da', text: `… e altri ${sel.length - 12}` }) : '');
+  };
+  [base, sep, inizio].forEach(x => { x.addEventListener('input', aggiorna); x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dialogo.scegli(true); } }); });
+  [cifre, dove].forEach(x => x.addEventListener('change', aggiorna));
+  aggiorna();
+  const corpo = h('div', {}, h('p', { text: `Nome uguale per tutti più un numero progressivo, nell'ordine in cui li vedi. Le estensioni restano.` }),
+    h('div', { class: 'campi' }, campo('dlgInput', 'Nome', base, true), campo('gSep', 'Separatore', sep), campo('gInizio', 'Primo numero', inizio),
+      campo('gCifre', 'Cifre', cifre), campo('gDove', 'Numero', dove)), ante);
+  setTimeout(() => { base.focus(); base.select(); }, 30);
+  const ok = await dialogo(`Rinomina ${quanti(sel.length)}`, corpo, [{ label: 'Annulla', value: false, cancel: true }, { label: 'Rinomina', value: true, primary: true }]);
+  if (!ok) return;
+  const nn = nuovi();
+  const coppie = sel.map((v, i) => [unisci(p.path, v.n), nn[i]]).filter(([x, n]) => x.split('/').pop() !== n);
+  if (!coppie.length) return toast('I nomi sono già questi.');
+  lavoro('Rinomino…');
+  try {
+    const r = await ng('rinominaGruppo', { coppie });
+    lavoro(null);
+    registra(`rinomina di ${quanti(r.fatti)}`, [], r.coppie);
+    p.sel = new Set(r.coppie.map(([n]) => n.split('/').pop()));
+    await carica(p, p.path, { tieni: nn[0] });
+    if (altro().path === p.path) await carica(altro(), p.path, { quietly: true });
+    const msg = `Rinominati ${quanti(r.fatti)}.`;
+    status(msg);
+    if (r.errori.length) dialogo('Qualcosa non è andato', h('div', {}, h('p', { text: msg }), h('ul', { class: 'dlg-list' }, r.errori.map(x => h('li', { text: x })))));
+    else toast(msg + ' ⌘Z per tornare indietro.');
+  } catch (e) { lavoro(null); toast(e.message, true); }
+}
+
 window.ngComando = c => { if (!$('#dlgMsg').open && comandi[c]) comandi[c](); };
 /* voce di menu Modifica › Annulla: nei campi di testo annulla la scrittura, altrimenti l'ultima operazione sui file */
 window.ngAnnullaMenu = () => {
@@ -877,7 +1083,7 @@ function aiuto() {
     ['Spazio', 'seleziona e passa al successivo'], ['⇧↑ ⇧↓  ⇧clic  ⌘clic', 'seleziona più elementi'], ['⌘A', 'seleziona tutto'],
     ['⌘X  ⌘C  ⌘V', 'taglia, copia, incolla (anche con il Finder)'], ['⌘Z', 'annulla l\'ultima operazione (anche più volte)'], ['⌥⌘V', 'incolla spostando'],
     ['⇧⌘C  /  ⇧⌘X', 'copia / sposta nell\'altro pannello (anche F5 / F6)'], ['trascina', 'sposta nell\'altro pannello o su una cartella (con ⌥ copia)'],
-    ['⇧↩', 'rinomina (anche F2)'], ['⇧⌘N', 'nuova cartella (anche F7)'], ['⌘⌫', 'sposta nel Cestino (anche F8)'], ['⇧F8  ⌥⌘⌫', 'elimina definitivamente'],
+    ['⇧↩', 'rinomina (anche F2); con più file segnati: nome + numero progressivo'], ['⌘I', 'informazioni: posizione, dimensione, date'], ['⌥⌘C', 'copia il percorso'], ['tasto destro', 'menu con apri con, rinomina, informazioni, Cestino…'], ['⇧⌘N', 'nuova cartella (anche F7)'], ['⌘⌫', 'sposta nel Cestino (anche F8)'], ['⇧F8  ⌥⌘⌫', 'elimina definitivamente'],
     ['⇧⌘G', 'vai a un percorso'], ['⌘R', 'aggiorna'], ['⇧⌘.', 'mostra o nascondi i file nascosti'], ['⌘U', 'scambia i pannelli'], ['⌘=  (⇧⌘0)', 'l\'altro pannello va nella stessa cartella'], ['⌘→  ⌘←', 'il pannello di destra / sinistra va nella cartella dell\'altro'],
     ['lettere', 'salta al nome che comincia così'],
   ];
@@ -888,6 +1094,7 @@ function aiuto() {
 /* ================= tastiera ================= */
 // i pulsanti non tengono il focus: la tastiera resta ai pannelli
 document.addEventListener('mousedown', e => { const b = e.target.closest('button, select'); if (b && !b.closest('dialog') && b.tagName === 'BUTTON') e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
 let cerca = '', cercaT = 0;
 document.addEventListener('keydown', e => {
   if ($('#dlgMsg').open) return;
@@ -901,7 +1108,9 @@ document.addEventListener('keydown', e => {
     p.cur = nuovo; ritocca(p);
   };
   let fatto = true;
-  if (cmd && !e.altKey && k.toLowerCase() === 'c' && !e.shiftKey) comandi.copia();
+  if (cmd && e.altKey && !e.shiftKey && e.code === 'KeyC') comandi.percorso();
+  else if (cmd && !e.altKey && k.toLowerCase() === 'c' && !e.shiftKey) comandi.copia();
+  else if (cmd && !e.shiftKey && (k.toLowerCase() === 'i' || e.code === 'KeyI')) comandi.info();
   else if (cmd && e.shiftKey && (k.toLowerCase() === 'c' || e.code === 'KeyC')) comandi.f5();
   else if (cmd && e.shiftKey && (k.toLowerCase() === 'x' || e.code === 'KeyX')) comandi.f6();
   else if (cmd && k.toLowerCase() === 'x') comandi.taglia();

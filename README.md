@@ -26,6 +26,10 @@ si sceglie, si copia o si sposta nell'altro pannello, fatto.
 - **Due pannelli** affiancati, ciascuno con la sua cartella; Tab passa dall'uno all'altro
 - **Taglia, copia, incolla** (⌘X ⌘C ⌘V), anche insieme al Finder: quello che copi lì lo incolli qui e viceversa
 - **Copia o sposta nell'altro pannello** con un tasto, oppure trascinando (con conferma, ⌥ per copiare)
+- **Tasto destro** con il menu del Mac: apri, **apri con** (scegli l'app, per esempio un editor di tag per gli mp3),
+  rinomina, informazioni, mostra nel Finder, copia percorso, taglia/copia/incolla, Cestino
+- **Rinomina in gruppo**: più file con lo stesso nome e un numero progressivo (Album 01, Album 02…), con anteprima
+- **Informazioni** (⌘I): tipo, dimensione anche delle cartelle, posizione, date, app che lo apre
 - **Rinomina, nuova cartella, Cestino**, eliminazione definitiva solo su richiesta e con conferma in rosso
 - **Annulla (⌘Z)** le ultime 30 operazioni: spostamenti, copie, rinomine, nuove cartelle e Cestino
 - **Nomi già presenti**: chiede se sostituire (il vecchio va nel Cestino), mantenere entrambi o saltare
@@ -49,7 +53,10 @@ si sceglie, si copia o si sposta nell'altro pannello, fatto.
 | ⌥⌘V | incolla spostando |
 | ⌘Z | annulla l'ultima operazione (anche più volte) |
 | ⇧⌘C / ⇧⌘X | copia / sposta nell'altro pannello (anche F5 / F6) |
-| ⇧↩ | rinomina (anche F2) |
+| ⇧↩ | rinomina (anche F2); con più file segnati, nome + numero progressivo |
+| ⌘I | informazioni: posizione, dimensione, date |
+| ⌥⌘C | copia il percorso |
+| tasto destro | menu con apri con, rinomina, informazioni, Cestino… |
 | ⇧⌘N | nuova cartella (anche F7) |
 | ⌘⌫ | sposta nel Cestino (anche F8) |
 | ⌥⌘⌫ | elimina definitivamente (anche ⇧F8) |

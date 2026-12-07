@@ -4,6 +4,7 @@
 // Prova da riga di comando: Ngfiles --prova '{"op":"elenco","path":"/tmp"}'
 import Cocoa
 import WebKit
+import UniformTypeIdentifiers
 
 // MARK: - operazioni sui file
 
@@ -173,6 +174,60 @@ func rinomina(_ path: String, _ nuovo: String) throws -> String {
     return n
 }
 
+/// Rinomina più elementi in una volta. coppie: [percorso, nuovo nome]. Passa da nomi temporanei, così
+/// anche scambi interni al gruppo (1→2, 2→1) funzionano; non sovrascrive mai elementi fuori dal gruppo.
+func rinominaGruppo(_ coppie: [[String]]) throws -> [String: Any] {
+    var lavori: [(URL, URL)] = []
+    var nomi = Set<String>()
+    let sorgenti = Set(coppie.compactMap { $0.first.map { URL(fileURLWithPath: $0).standardizedFileURL.path.lowercased() } })
+    for c in coppie where c.count == 2 {
+        let src = URL(fileURLWithPath: c[0]).standardizedFileURL
+        let n = try controllaNome(c[1])
+        let t = src.deletingLastPathComponent().appendingPathComponent(n)
+        if !nomi.insert(t.path.lowercased()).inserted { throw Errore("Due elementi avrebbero lo stesso nome: «\(n)».") }
+        if esiste(t) && !sorgenti.contains(t.path.lowercased()) { throw Errore("Esiste già un elemento chiamato «\(n)».") }
+        if t.path != src.path { lavori.append((src, t)) }
+    }
+    var errori: [String] = []
+    var fatte: [[String]] = []          // [nuovo percorso, vecchio percorso]
+    var temporanei: [(URL, URL, URL)] = []
+    for (src, t) in lavori {
+        let tmp = src.deletingLastPathComponent().appendingPathComponent(".ngfiles-\(UUID().uuidString)")
+        do { try fm.moveItem(at: src, to: tmp); temporanei.append((tmp, t, src)) }
+        catch { errori.append("\(src.lastPathComponent): \(error.localizedDescription)") }
+    }
+    for (tmp, t, src) in temporanei {
+        do { try fm.moveItem(at: tmp, to: t); fatte.append([t.path, src.path]) }
+        catch {
+            try? fm.moveItem(at: tmp, to: src)
+            errori.append("\(src.lastPathComponent): \(error.localizedDescription)")
+        }
+    }
+    return ["fatti": fatte.count, "errori": errori, "coppie": fatte]
+}
+
+/// Dati per la finestra Informazioni: tipo, dimensione (anche delle cartelle), date, app che lo apre.
+func informazioni(_ paths: [String]) -> [String: Any] {
+    var voci: [[String: Any]] = []
+    var totale: Double = 0, file = 0, cartelle = 0
+    for p in paths {
+        let u = URL(fileURLWithPath: p)
+        let v = try? u.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .fileSizeKey, .creationDateKey,
+                                                .contentModificationDateKey, .localizedTypeDescriptionKey])
+        let cartella = (v?.isDirectory ?? false) && !(v?.isPackage ?? false)
+        let sz = (v?.isDirectory ?? false) ? (dimensioneCartella(p, canale: 9, gen: 0) ?? 0) : Double(v?.fileSize ?? 0)
+        totale += sz
+        if cartella { cartelle += 1 } else { file += 1 }
+        var app = ""
+        if !cartella, let a = NSWorkspace.shared.urlForApplication(toOpen: u) {
+            app = fm.displayName(atPath: a.path).replacingOccurrences(of: ".app", with: "")
+        }
+        voci.append(["n": u.lastPathComponent, "d": cartella, "s": sz, "tipo": v?.localizedTypeDescription ?? "",
+                     "c": ms(v?.creationDate), "m": ms(v?.contentModificationDate), "app": app])
+    }
+    return ["voci": voci, "totale": totale, "file": file, "cartelle": cartelle]
+}
+
 func nuovaCartella(_ dir: String, _ nome: String) throws -> String {
     let n = try controllaNome(nome)
     let t = URL(fileURLWithPath: dir).appendingPathComponent(n)
@@ -292,12 +347,36 @@ func esegui(_ j: [String: Any]) throws -> Any {
     case "ripristina":
         return ripristina(cestina: j["cestina"] as? [String] ?? [], sposta: j["sposta"] as? [[String]] ?? [])
     case "annullaDimensioni": return nuovaGenerazione(j["canale"] as? Int ?? 0)
+    case "rinominaGruppo": return try rinominaGruppo(j["coppie"] as? [[String]] ?? [])
+    case "info": return informazioni(paths)
     case "esiste": return eCartella(URL(fileURLWithPath: (path as NSString).expandingTildeInPath))
     default: throw Errore("Operazione sconosciuta: \(op)")
     }
 }
 
-let opPrincipali: Set<String> = ["apri", "mostra", "pbScrivi", "pbLeggi", "prefsLeggi", "prefsSalva"]
+let opPrincipali: Set<String> = ["apri", "mostra", "pbScrivi", "pbLeggi", "pbTesto", "prefsLeggi", "prefsSalva", "apriCon"]
+
+/// Le app che sanno aprire tutti i file dati, con quella predefinita per prima (al massimo 25).
+func appPer(_ paths: [String]) -> [URL] {
+    let urls = paths.map { URL(fileURLWithPath: $0) }
+    guard let primo = urls.first else { return [] }
+    var comuni = NSWorkspace.shared.urlsForApplications(toOpen: primo)
+    for u in urls.dropFirst() {
+        let ok = Set(NSWorkspace.shared.urlsForApplications(toOpen: u).map { $0.path })
+        comuni = comuni.filter { ok.contains($0.path) }
+    }
+    if let pred = NSWorkspace.shared.urlForApplication(toOpen: primo), comuni.contains(where: { $0.path == pred.path }) {
+        comuni.removeAll { $0.path == pred.path }; comuni.insert(pred, at: 0)
+    }
+    var visti = Set<String>(), out: [URL] = []
+    for a in comuni {
+        let id = Bundle(url: a)?.bundleIdentifier ?? a.path
+        if visti.insert(id).inserted { out.append(a) }
+    }
+    return Array(out.prefix(25))
+}
+
+func nomeApp(_ a: URL) -> String { (fm.displayName(atPath: a.path) as NSString).deletingPathExtension }
 
 func eseguiPrincipale(_ j: [String: Any]) throws -> Any {
     let op = j["op"] as? String ?? ""
@@ -318,6 +397,27 @@ func eseguiPrincipale(_ j: [String: Any]) throws -> Any {
         let pb = NSPasteboard.general
         let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
         return ["cc": pb.changeCount, "paths": urls.map { $0.path }]
+    case "pbTesto":
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(j["testo"] as? String ?? "", forType: .string)
+        return true
+    case "apriCon":
+        var app = (j["app"] as? String).map { URL(fileURLWithPath: $0) }
+        if app == nil {     // «Altro…»: scegli un'app
+            let pan = NSOpenPanel()
+            pan.title = "Apri con"
+            pan.prompt = "Apri"
+            pan.directoryURL = URL(fileURLWithPath: "/Applications")
+            pan.allowedContentTypes = [.applicationBundle]
+            pan.canChooseDirectories = false
+            guard pan.runModal() == .OK, let u = pan.url else { return false }
+            app = u
+        }
+        let conf = NSWorkspace.OpenConfiguration()
+        conf.activates = true
+        NSWorkspace.shared.open(paths.map { URL(fileURLWithPath: $0) }, withApplicationAt: app!, configuration: conf)
+        return true
     case "prefsLeggi":
         return UserDefaults.standard.dictionary(forKey: "prefs") ?? [:]
     case "prefsSalva":
@@ -378,6 +478,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         guard message.frameInfo.isMainFrame, let j = message.body as? [String: Any], let op = j["op"] as? String else {
             replyHandler(nil, "richiesta non valida"); return
         }
+        if op == "menu" { replyHandler(mostraMenu(j), nil); return }
         if opPrincipali.contains(op) {
             do { replyHandler(try eseguiPrincipale(j), nil) }
             catch let e as Errore { replyHandler(nil, e.testo) }
@@ -406,6 +507,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         window.makeKeyAndOrderFront(nil); return true
+    }
+
+    // MARK: menu del tasto destro
+    // La pagina manda le voci ({t: titolo, c: comando, k: tasto, m: "cmd shift opt", off: true} o {sep: true},
+    // {sub: "apricon"} per il sottomenu delle app); il menu si apre dove c'è il mouse e risponde col comando scelto.
+    var sceltaMenu = ""
+    @objc func sceltoMenu(_ sender: NSMenuItem) { sceltaMenu = sender.representedObject as? String ?? "" }
+
+    func mostraMenu(_ j: [String: Any]) -> String {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let paths = j["paths"] as? [String] ?? []
+        func aggiungi(_ m: NSMenu, _ titolo: String, _ cmd: String, tasto: String = "", mod: String = "", attiva: Bool = true) -> NSMenuItem {
+            let v = NSMenuItem(title: titolo, action: #selector(sceltoMenu(_:)), keyEquivalent: tasto)
+            var f: NSEvent.ModifierFlags = []
+            if mod.contains("cmd") { f.insert(.command) }
+            if mod.contains("shift") { f.insert(.shift) }
+            if mod.contains("opt") { f.insert(.option) }
+            v.keyEquivalentModifierMask = f
+            v.representedObject = cmd
+            v.target = self
+            v.isEnabled = attiva
+            m.addItem(v)
+            return v
+        }
+        for x in j["voci"] as? [[String: Any]] ?? [] {
+            if x["sep"] as? Bool == true { menu.addItem(.separator()); continue }
+            let titolo = x["t"] as? String ?? ""
+            if x["sub"] as? String == "apricon" {
+                let v = NSMenuItem(title: titolo, action: nil, keyEquivalent: "")
+                let sotto = NSMenu()
+                sotto.autoenablesItems = false
+                let apps = appPer(paths)
+                for (i, a) in apps.enumerated() {
+                    let it = aggiungi(sotto, nomeApp(a) + (i == 0 ? " (predefinita)" : ""), "apricon:" + a.path)
+                    let ic = NSWorkspace.shared.icon(forFile: a.path); ic.size = NSSize(width: 16, height: 16); it.image = ic
+                    if i == 0 && apps.count > 1 { sotto.addItem(.separator()) }
+                }
+                if !apps.isEmpty { sotto.addItem(.separator()) }
+                _ = aggiungi(sotto, "Altro…", "apricon:")
+                v.submenu = sotto
+                menu.addItem(v)
+                continue
+            }
+            _ = aggiungi(menu, titolo, x["c"] as? String ?? "", tasto: x["k"] as? String ?? "",
+                         mod: x["m"] as? String ?? "", attiva: x["off"] as? Bool != true)
+        }
+        sceltaMenu = ""
+        let x = j["x"] as? Double ?? 0, y = j["y"] as? Double ?? 0
+        let punto = NSPoint(x: x, y: webView.isFlipped ? y : webView.bounds.height - y)
+        menu.popUp(positioning: nil, at: punto, in: webView)
+        return sceltaMenu
     }
 
     @objc func comando(_ sender: NSMenuItem) {
@@ -437,6 +590,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         let file = NSMenu(title: "Archivio")
         voce(file, "Apri", c, "", cmd: "apri")
         voce(file, "Mostra nel Finder", c, "", cmd: "finder")
+        voce(file, "Informazioni", c, "i", cmd: "info")
+        voce(file, "Copia percorso", c, "c", [.command, .option], cmd: "percorso")
         file.addItem(.separator())
         voce(file, "Taglia i file", c, "", cmd: "taglia")
         voce(file, "Copia i file", c, "", cmd: "copia")
@@ -444,7 +599,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         file.addItem(.separator())
         voce(file, "Copia nell'altro pannello", c, "c", [.command, .shift], cmd: "f5")
         voce(file, "Sposta nell'altro pannello", c, "x", [.command, .shift], cmd: "f6")
-        voce(file, "Rinomina", c, "\r", [.shift], cmd: "rinomina")
+        voce(file, "Rinomina (anche più file)", c, "\r", [.shift], cmd: "rinomina")
         voce(file, "Nuova cartella", c, "n", [.command, .shift], cmd: "cartella")
         file.addItem(.separator())
         voce(file, "Sposta nel Cestino (⌘⌫)", c, "", cmd: "cestino")
